@@ -2,7 +2,14 @@
 [versions]
 java = "21"
 kotlin = "2.4.20"
+# Kotlin language level and standard library of the published artifact. The
+# compiler of the previous release can still read it, so consumers need
+# Kotlin 2.1 or newer (tested by the consumer job in CI).
+artifact-kotlin = "2.2.0"
 detekt = "2.0.0-alpha.6"
+dokka = "2.3.1"
+maven-publish = "0.37.0"
+plugin-publish = "2.2.1"
 cv-dsl = "0.1.0-SNAPSHOT"
 jacoco = "0.8.13"
 minimum-coverage = "0.70"
@@ -10,3 +17,6 @@ minimum-coverage = "0.70"
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publish" }
+plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }

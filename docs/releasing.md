@@ -12,22 +12,61 @@ Please. Normal releases do not require a developer to create tags manually.
    bump matches compatibility impact.
 4. Merge the release PR. Release Please creates the `vX.Y.Z` tag and GitHub
    Release.
-5. The same workflow runs `check`, validates Maven publication, builds the
-   simple demo, injects the tag as the artifact version, and uploads
-   library/demo artifacts to the GitHub Release.
-6. JitPack builds immutable coordinates from the tag. Verify the badge and
-   dependency shown in the README before announcing the release.
+5. The same workflow runs `check`, builds the simple demo, injects the tag as
+   the artifact version, and uploads library/demo artifacts to the GitHub
+   Release.
+6. The [publish workflow](../.github/workflows/publish.yml) signs the artifacts,
+   tests them in a clean project and uploads them to Maven Central.
+7. **Maintainer:** check the upload in the
+   [Central Portal](https://central.sonatype.com/publishing/deployments) and
+   click **Publish**. A published version can never be changed or removed.
+8. As soon as Maven Central serves the version, the workflow tests it in a clean
+   project again and publishes the plugin to the Gradle Plugin Portal. It waits
+   30 minutes for step 7. After that it fails: publish first, then choose
+   **Re-run failed jobs**.
+9. JitPack builds its own artifact from the tag on first use.
+
+The Plugin Portal reviews the first version of a plugin by hand, which can take
+a few days. Users do not have to wait for it: the Portal's repository also
+serves plugins from Maven Central, so the README setup works after step 7. Only
+the plugin's page and search entry are missing until the review is done.
 
 `feat:` creates a minor release and `fix:` creates a patch release. A breaking
 change must include `BREAKING CHANGE:` in the commit footer and requires a major
 release. Documentation-only and test-only commits normally do not trigger a
 version bump.
 
+## Test the publishing setup
+
+Run the **Publish** workflow by hand from the Actions tab. It is a dry run by
+default: it checks the secrets, signs the artifacts, verifies the signatures
+against the public key, tests the artifacts in a clean project and validates the
+plugin with the Plugin Portal. Nothing is uploaded. The Maven Central token is
+only checked for existence, because Central offers no test for it.
+
+| Repository secret | Content |
+|---|---|
+| `SIGNING_KEY` | ASCII-armored private key |
+| `SIGNING_KEY_PASSWORD` | Passphrase of the key |
+| `GRADLE_PUBLISH_KEY`, `GRADLE_PUBLISH_SECRET` | API key of the Plugin Portal account |
+| `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Maven Central user token, not the login |
+
+The signing key is `FA644E6D4755CB5F5C6E963CC2B97A3F85D33CDB` and expires on
+2029-12-23. After extending it, send the public key to the keyserver again and
+update `SIGNING_KEY`. After replacing it, also update the fingerprint in the
+publish workflow. The Maven Central token expires on the date chosen when it was
+created.
+
 ## Release failure
 
 Do not move or replace an existing tag. Fix the problem on `main`, let CI pass,
 and create a patch release. If artifact upload alone failed, rerun the release
 workflow for the tagged commit; the build remains reproducible from the tag.
+
+If publishing failed, choose **Re-run failed jobs**, or start the publish
+workflow by hand with the tag and without the dry run. Versions that are already
+released are skipped. An upload that must not be released can be dropped in the
+Central Portal before anyone clicks **Publish**.
 
 ## First release
 
