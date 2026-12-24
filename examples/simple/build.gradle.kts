@@ -1,17 +1,12 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
     application
-    id("cv.dsl.generation")
+    // Also adds the cv-dsl library; the included build supplies both.
+    id("io.github.tolikttaaa.cv-dsl")
 }
 
 kotlin {
     jvmToolchain(21)
-}
-
-dependencies {
-    // The included build substitutes this with the repository root. A real
-    // consumer uses com.github.tolikttaaa:cv-dsl:<release> through JitPack.
-    implementation("io.github.tolikttaaa:cv-dsl:0.1.0-SNAPSHOT")
 }
 
 application {
