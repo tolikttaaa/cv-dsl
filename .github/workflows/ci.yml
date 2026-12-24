@@ -86,6 +86,16 @@ jobs:
       - name: Publish to a local repository
         run: ./gradlew --no-daemon publishAllPublicationsToReleaseCheckRepository
 
+      # The publish workflow uploads only files that match the tested ones, so a
+      # difference between two builds must be found before a release.
+      - name: Check that the artifacts are reproducible
+        if: ${{ !matrix.gradle }}
+        run: |
+          find build/release-check -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.module' \) \
+            -exec sha256sum {} + > "$RUNNER_TEMP/checksums"
+          ./gradlew --no-daemon --rerun-tasks --no-build-cache clean publishAllPublicationsToReleaseCheckRepository
+          sha256sum --check --strict "$RUNNER_TEMP/checksums"
+
       - name: Switch the wrapper to Gradle ${{ matrix.gradle }}
         if: matrix.gradle
         run: >

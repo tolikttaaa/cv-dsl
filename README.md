@@ -271,8 +271,8 @@ published plugin:
 
 1. Remove everything shown above. Keeping the old dependency next to the plugin
    puts two copies of the library on the classpath.
-2. Add `id("io.github.tolikttaaa.cv-dsl")` to the `plugins` block and
-   `mavenCentral()` to the repositories.
+2. Add the plugin, its version and `mavenCentral()` as shown in
+   [Use the library](#use-the-library).
 
 The `cvGeneration` block, the tasks, their output and the Kotlin packages stay
 the same.

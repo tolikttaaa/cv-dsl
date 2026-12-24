@@ -16,7 +16,8 @@ Please. Normal releases do not require a developer to create tags manually.
    the artifact version, and uploads library/demo artifacts to the GitHub
    Release.
 6. The [publish workflow](../.github/workflows/publish.yml) signs the artifacts,
-   tests them in a clean project and uploads them to Maven Central.
+   tests them in a clean project and uploads them to Maven Central. It compares
+   checksums before every upload, so only the tested files are published.
 7. **Maintainer:** check the upload in the
    [Central Portal](https://central.sonatype.com/publishing/deployments) and
    click **Publish**. A published version can never be changed or removed.
@@ -44,6 +45,9 @@ against the public key, tests the artifacts in a clean project and validates the
 plugin with the Plugin Portal. Nothing is uploaded. The Maven Central token is
 only checked for existence, because Central offers no test for it.
 
+The build runs with the real secrets, so the workflow accepts only `main` and
+release tags. Keep **Use workflow from** on `main` as well.
+
 | Repository secret | Content |
 |---|---|
 | `SIGNING_KEY` | ASCII-armored private key |
@@ -63,10 +67,17 @@ Do not move or replace an existing tag. Fix the problem on `main`, let CI pass,
 and create a patch release. If artifact upload alone failed, rerun the release
 workflow for the tagged commit; the build remains reproducible from the tag.
 
-If publishing failed, choose **Re-run failed jobs**, or start the publish
-workflow by hand with the tag and without the dry run. Versions that are already
-released are skipped. An upload that must not be released can be dropped in the
-Central Portal before anyone clicks **Publish**.
+If publishing failed, choose **Re-run failed jobs**. It repeats only the missing
+steps and skips versions that are already released.
+
+Start the publish workflow by hand, with the tag and without the dry run, only
+if that is not possible. It cannot see an upload that still waits in the Central
+Portal or a plugin that is still being reviewed, and would upload them again. So
+publish or drop a waiting upload first, and do not start the workflow while the
+Plugin Portal reviews the version.
+
+An upload that must not be released can be dropped in the Central Portal before
+anyone clicks **Publish**.
 
 ## First release
 
