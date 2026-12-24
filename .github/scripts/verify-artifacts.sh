@@ -52,13 +52,16 @@ for artifact in "${expected[@]}"; do
   [[ -f "$artifact" ]] || fail "Missing: $artifact"
 done
 
+# A file instead of a pipe: set -e does not notice when find fails in a pipe.
+find "$repository" -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.module' \) \
+  -print0 > "$GNUPGHOME/artifacts"
 while IFS= read -r -d '' artifact; do
   if [[ ! -f "$artifact.asc" ]]; then
     fail "Not signed: $artifact"
   elif ! has_good_signature "$artifact"; then
     fail "No valid signature by $fingerprint: $artifact"
   fi
-done < <(find "$repository" -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.module' \) -print0)
+done < "$GNUPGHOME/artifacts"
 
 if [[ -f "$library-javadoc.jar" ]] && ! unzip -l "$library-javadoc.jar" index.html >/dev/null; then
   fail "No API documentation in $library-javadoc.jar"

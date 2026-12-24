@@ -68,7 +68,9 @@ and create a patch release. If artifact upload alone failed, rerun the release
 workflow for the tagged commit; the build remains reproducible from the tag.
 
 If publishing failed, choose **Re-run failed jobs**. It repeats only the missing
-steps and skips versions that are already released.
+steps and skips versions that are already released. If the upload itself failed,
+first look for it in the Central Portal: it may have arrived although the
+workflow lost the connection.
 
 Start the publish workflow by hand, with the tag and without the dry run, only
 if that is not possible. It cannot see an upload that still waits in the Central

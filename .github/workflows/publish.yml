@@ -176,7 +176,7 @@ jobs:
         id: released
         run: |
           published=$(.github/scripts/is-published.sh \
-            "$CENTRAL_ARTIFACT/$CV_DSL_VERSION/cv-dsl-$CV_DSL_VERSION.pom")
+            "$CENTRAL_ARTIFACT/$CV_DSL_VERSION/cv-dsl-$CV_DSL_VERSION.pom" 404)
           echo "skip=$published" >> "$GITHUB_OUTPUT"
           if [[ "$published" == true ]]; then
             echo "::notice::$CV_DSL_VERSION is already on Maven Central, nothing to upload."
@@ -193,12 +193,16 @@ jobs:
         if: steps.released.outputs.skip != 'true'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # Signed like the upload below, so both work with the same files.
       - name: Compare the artifacts with the tested ones
         if: steps.released.outputs.skip != 'true'
         env:
           CHECKSUMS: ${{ needs.verify.outputs.checksums }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon publishAllPublicationsToReleaseCheckRepository
+          ./gradlew --no-daemon --no-configuration-cache publishAllPublicationsToReleaseCheckRepository
+          .github/scripts/verify-artifacts.sh build/release-check "$CV_DSL_VERSION" "$SIGNING_KEY_FINGERPRINT"
           cd build/release-check && sha256sum --check --strict <<< "$CHECKSUMS"
 
       - name: Upload signed artifacts
@@ -265,18 +269,22 @@ jobs:
         id: published
         run: |
           published=$(.github/scripts/is-published.sh \
-            "https://plugins.gradle.org/plugin/$PLUGIN_ID/$CV_DSL_VERSION")
+            "https://plugins.gradle.org/plugin/$PLUGIN_ID/$CV_DSL_VERSION" 400)
           echo "skip=$published" >> "$GITHUB_OUTPUT"
           if [[ "$published" == true ]]; then
             echo "::notice::$CV_DSL_VERSION is already on the Plugin Portal, nothing to publish."
           fi
 
+      # Signed like the upload below, so both work with the same files.
       - name: Compare the artifacts with the tested ones
         if: steps.published.outputs.skip != 'true'
         env:
           CHECKSUMS: ${{ needs.verify.outputs.checksums }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon publishAllPublicationsToReleaseCheckRepository
+          ./gradlew --no-daemon --no-configuration-cache publishAllPublicationsToReleaseCheckRepository
+          .github/scripts/verify-artifacts.sh build/release-check "$CV_DSL_VERSION" "$SIGNING_KEY_FINGERPRINT"
           cd build/release-check && sha256sum --check --strict <<< "$CHECKSUMS"
 
       - name: Publish the plugin
