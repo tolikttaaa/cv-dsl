@@ -38,6 +38,7 @@ concurrency:
 env:
   PLUGIN_ID: io.github.tolikttaaa.cv-dsl
   CENTRAL_ARTIFACT: https://repo1.maven.org/maven2/io/github/tolikttaaa/cv-dsl
+  CENTRAL_STATUS: https://central.sonatype.com/api/v1/publisher/published?namespace=io.github.tolikttaaa&name=cv-dsl
   # Public key: https://keyserver.ubuntu.com/pks/lookup?op=index&search=0xFA644E6D4755CB5F5C6E963CC2B97A3F85D33CDB
   SIGNING_KEY_FINGERPRINT: FA644E6D4755CB5F5C6E963CC2B97A3F85D33CDB
 
@@ -100,6 +101,35 @@ jobs:
             exit 1
           fi
 
+      # Asks for the status of a version, which needs a valid token with access to
+      # the namespace. curl reads the header from stdin to keep it out of the
+      # process list.
+      - name: Check the Maven Central token
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          if [[ -z "$MAVEN_CENTRAL_USERNAME" || -z "$MAVEN_CENTRAL_PASSWORD" ]]; then
+            echo "Skipped, the token is not set."
+            exit 0
+          fi
+          token=$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 --wrap=0)
+          echo "::add-mask::$token"
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --max-time 30 --header @- "$CENTRAL_STATUS&version=$CV_DSL_VERSION" \
+            <<< "Authorization: Bearer $token") || status="no response"
+          case "$status" in
+            200) echo "Maven Central accepts the token." ;;
+            401 | 403)
+              echo "::error::Maven Central rejects the token ($status). Create a new one and update MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD, see docs/releasing.md."
+              exit 1
+              ;;
+            *)
+              echo "::error::Cannot check the Maven Central token: $status. Try again later."
+              exit 1
+              ;;
+          esac
+
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,7 +141,7 @@ jobs:
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: 21
@@ -184,7 +214,7 @@ jobs:
 
       - name: Set up JDK 21
         if: steps.released.outputs.skip != 'true'
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: 21
@@ -250,7 +280,7 @@ jobs:
           ref: ${{ needs.verify.outputs.commit }}
 
       - name: Set up JDK 21
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: 21
