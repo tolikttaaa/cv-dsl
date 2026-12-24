@@ -40,10 +40,9 @@ version bump.
 ## Test the publishing setup
 
 Run the **Publish** workflow by hand from the Actions tab. It is a dry run by
-default: it checks the secrets, signs the artifacts, verifies the signatures
-against the public key, tests the artifacts in a clean project and validates the
-plugin with the Plugin Portal. Nothing is uploaded. The Maven Central token is
-only checked for existence, because Central offers no test for it.
+default: it checks the secrets and the Maven Central token, signs the artifacts,
+verifies the signatures against the public key, tests the artifacts in a clean
+project and validates the plugin with the Plugin Portal. Nothing is uploaded.
 
 The build runs with the real secrets, so the workflow accepts only `main` and
 release tags. Keep **Use workflow from** on `main` as well.
