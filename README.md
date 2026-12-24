@@ -1,7 +1,7 @@
 # cv-dsl
 
 [![CI](https://github.com/tolikttaaa/cv-dsl/actions/workflows/ci.yml/badge.svg)](https://github.com/tolikttaaa/cv-dsl/actions/workflows/ci.yml)
-[![JitPack](https://jitpack.io/v/tolikttaaa/cv-dsl.svg)](https://jitpack.io/#tolikttaaa/cv-dsl)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.tolikttaaa/cv-dsl?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.tolikttaaa/cv-dsl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 `cv-dsl` is a type-safe Kotlin DSL for keeping a CV in code and rendering the
@@ -38,36 +38,27 @@ installed.
 
 ## Use the library
 
-Released tags are available through JitPack. Add the release to both the build
-script classpath (for the plugin) and application dependencies (for the DSL):
+Apply the Gradle plugin. It adds the CV tasks and the matching cv-dsl library,
+so the version is declared once:
 
 ```kotlin
 // build.gradle.kts
-buildscript {
-    repositories { maven("https://jitpack.io") }
-    dependencies { classpath("com.github.tolikttaaa:cv-dsl:v0.1.0") }
-}
-
 plugins {
-    kotlin("jvm") version "2.4.10"
-    application
+    kotlin("jvm") version "2.4.20"
+    id("io.github.tolikttaaa.cv-dsl") version "0.4.0" // x-release-please-version
 }
-
-apply(plugin = "cv.dsl.generation")
 
 repositories {
     mavenCentral()
-    maven("https://jitpack.io")
 }
 
-dependencies {
-    implementation("com.github.tolikttaaa:cv-dsl:v0.1.0")
-}
-
-application {
+cvGeneration {
     mainClass.set("example.MainKt")
 }
 ```
+
+The plugin is available from version 0.4.0. Projects that use JitPack can keep
+working as they are, or [move to the plugin](#move-from-jitpack).
 
 Define a model and delegate generation to `CvApplication`:
 
@@ -256,9 +247,40 @@ The web and Markdown outputs ignore the `pdf` block and page rules.
 The LaTeX layout keeps every entry in one piece and each section title with its
 first entry, so page breaks only fall between entries.
 
+## Move from JitPack
+
+Earlier versions were installed from JitPack:
+
+<!-- x-release-please-start-version -->
+```kotlin
+buildscript {
+    repositories { maven("https://jitpack.io") }
+    dependencies { classpath("com.github.tolikttaaa:cv-dsl:v0.3.0") }
+}
+
+apply(plugin = "cv.dsl.generation")
+
+repositories { maven("https://jitpack.io") }
+
+dependencies { implementation("com.github.tolikttaaa:cv-dsl:v0.3.0") }
+```
+<!-- x-release-please-end -->
+
+JitPack and the plugin id `cv.dsl.generation` still work. To move to the
+published plugin:
+
+1. Remove everything shown above. Keeping the old dependency next to the plugin
+   puts two copies of the library on the classpath.
+2. Add the plugin, its version and `mavenCentral()` as shown in
+   [Use the library](#use-the-library).
+
+The `cvGeneration` block, the tasks, their output and the Kotlin packages stay
+the same.
+
 ## Requirements
 
-- JDK 21 to build and run the Gradle plugin;
+- JDK 21 or newer, Gradle 8.14 or newer and Kotlin 2.1 or newer. CI tests the
+  oldest supported versions of Gradle and Kotlin and the current ones;
 - LuaLaTeX from TeX Live or MacTeX only for PDF compilation;
 - no external tool is required for web or LaTeX-source generation.
 

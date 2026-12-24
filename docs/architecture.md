@@ -55,7 +55,7 @@ by `\nobreak`, so they never add a page breakpoint or move a baseline.
 ## Public compatibility
 
 The public API includes DSL methods, model constructors/properties,
-`CvApplication`, renderer contracts, the `cv.dsl.generation` plugin id, its
+`CvApplication`, renderer contracts, the plugin ids, the `cvGeneration`
 extension properties, task names and documented output paths. Changes to these
 surfaces require explicit compatibility notes and an appropriate semantic
 version bump.
@@ -64,6 +64,17 @@ Generated HTML structure and LaTeX commands are observable behavior. Tests
 should protect important classes, links, escaping, file names and section
 ordering while avoiding full-document snapshots that obscure intentional
 changes.
+
+There are two plugin ids. `io.github.tolikttaaa.cv-dsl` is published: it applies
+`CvGenerationPlugin` and adds the library in its own version. The older
+`cv.dsl.generation` applies `CvGenerationPlugin` alone, for builds that take the
+artifact from JitPack. It is a hand-written descriptor under
+`META-INF/gradle-plugins`, because Maven Central and the Plugin Portal accept
+only ids in the project's own namespace.
+
+The artifact is compiled for an older Kotlin language level and standard library
+(`artifact-kotlin` in the version catalog) than the build itself uses, so
+consumers do not have to follow its Kotlin updates.
 
 ## Safety boundaries
 

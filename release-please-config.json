@@ -5,7 +5,12 @@
       "release-type": "simple",
       "package-name": "cv-dsl",
       "changelog-path": "CHANGELOG.md",
-      "include-component-in-tag": false
+      "include-component-in-tag": false,
+      "extra-files": [
+        "README.md",
+        "examples/published/gradle.properties",
+        ".github/ISSUE_TEMPLATE/bug_report.yml"
+      ]
     }
   }
 }
