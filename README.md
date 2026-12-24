@@ -255,14 +255,14 @@ Earlier versions were installed from JitPack:
 ```kotlin
 buildscript {
     repositories { maven("https://jitpack.io") }
-    dependencies { classpath("com.github.tolikttaaa:cv-dsl:v0.3.0") }
+    dependencies { classpath("com.github.tolikttaaa:cv-dsl:v0.4.0") }
 }
 
 apply(plugin = "cv.dsl.generation")
 
 repositories { maven("https://jitpack.io") }
 
-dependencies { implementation("com.github.tolikttaaa:cv-dsl:v0.3.0") }
+dependencies { implementation("com.github.tolikttaaa:cv-dsl:v0.4.0") }
 ```
 <!-- x-release-please-end -->
 

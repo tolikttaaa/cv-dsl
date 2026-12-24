@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. Releases follow
 [Semantic Versioning](https://semver.org/) and are automated by Release Please.
 
+## [0.4.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* publish to Maven Central and the Gradle Plugin Portal ([#47](https://github.com/tolikttaaa/cv-dsl/issues/47)) ([7fcf5d2](https://github.com/tolikttaaa/cv-dsl/commit/7fcf5d22727eb0e64f0c2e7dde23283d31deff25))
+
 ## [0.3.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.2.0...v0.3.0) (2026-10-04)
 
 
