@@ -20,6 +20,6 @@ LuaLaTeX:
 ./gradlew -p examples/simple generatePdf
 ```
 
-Copy this project as a starting point, then replace the composite build and
-`io.github.tolikttaaa` development coordinate with the released JitPack setup
-shown in the root README.
+Copy this project as a starting point, then remove the `includeBuild` lines and
+the version catalog from `settings.gradle.kts`, and give the plugins the
+versions shown in the root README.

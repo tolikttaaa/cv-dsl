@@ -43,6 +43,10 @@ lowest useful level:
 - Gradle plugin/task tests for build integration;
 - the `examples/simple` smoke build for the consumer experience.
 
+Changes to the published artifacts (dependencies, plugin ids, POM, supported
+versions) are tested with `examples/published`, which resolves cv-dsl from a
+Maven repository like a user does. Its README shows how to run it locally.
+
 The simple example imports the root `gradle/libs.versions.toml`; do not pin a
 second Kotlin plugin version in the example. This keeps its compiler metadata
 compatible with the library during dependency upgrades.

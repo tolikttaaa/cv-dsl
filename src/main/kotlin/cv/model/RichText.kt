@@ -24,14 +24,12 @@ enum class CvColor(val latexName: String, val css: String) {
  * can be nested (e.g. a bold word inside a link). Renderers translate each node
  * into their target format:
  *
- * | Node       | LaTeX          | HTML                     |
- * |------------|----------------|--------------------------|
- * | [Plain]    | escaped text   | escaped text             |
- * | [Bold]     | `\textbf`      | `<strong>`               |
- * | [Italic]   | `\emph`        | `<em>`                   |
- * | [Colored]  | `\textcolor`   | `<span style="color:…">` |
- * | [Link]     | `\link`        | `<a href="…">`           |
- * | [NoWrap]   | `\mbox`        | plain content            |
+ * - [Plain]: escaped text in both formats
+ * - [Bold]: `\textbf` in LaTeX, `<strong>` in HTML
+ * - [Italic]: `\emph` in LaTeX, `<em>` in HTML
+ * - [Colored]: `\textcolor` in LaTeX, `<span style="color:…">` in HTML
+ * - [Link]: `\link` in LaTeX, `<a href="…">` in HTML
+ * - [NoWrap]: `\mbox` in LaTeX, plain content in HTML
  */
 sealed interface Inline
 

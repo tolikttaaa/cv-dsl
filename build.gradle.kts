@@ -1,16 +1,20 @@
+import com.vanniktech.maven.publish.GradlePublishPlugin
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.DetektExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.plugin.compatibility.compatibility
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
-// Standalone reusable toolkit and Gradle plugin. Consumers depend on the
-// library for the model/DSL and apply cv.dsl.generation for artifact tasks.
+// Standalone reusable toolkit and Gradle plugin. Consumers apply
+// io.github.tolikttaaa.cv-dsl, which adds the artifact tasks and this library.
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.detekt)
-    `java-gradle-plugin`
-    `maven-publish`
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.plugin.publish)
+    alias(libs.plugins.maven.publish)
     jacoco
 }
 
@@ -23,6 +27,15 @@ version = providers.gradleProperty("cvDslVersion")
 
 kotlin {
     jvmToolchain(libs.versions.java.get().toInt())
+    // Older than the compiler of this build, so consumers are not forced to
+    // use the same Kotlin version.
+    val artifactKotlin = libs.versions.artifact.kotlin.get()
+    coreLibrariesVersion = artifactKotlin
+    compilerOptions {
+        val level = KotlinVersion.fromVersion(artifactKotlin.substringBeforeLast('.'))
+        languageVersion.set(level)
+        apiVersion.set(level)
+    }
 }
 
 java {
@@ -41,14 +54,37 @@ dependencies {
 }
 
 gradlePlugin {
+    website.set("https://github.com/tolikttaaa/cv-dsl")
+    vcsUrl.set("https://github.com/tolikttaaa/cv-dsl")
     plugins {
-        create("cvGeneration") {
-            id = "cv.dsl.generation"
-            implementationClass = "cv.gradle.CvGenerationPlugin"
-            displayName = "CV DSL generation"
-            description = "Registers reusable LaTeX, PDF, web-site and preview tasks for a cv-dsl consumer."
+        // The older id cv.dsl.generation is a plain descriptor under
+        // src/main/resources/META-INF/gradle-plugins.
+        create("cvDsl") {
+            id = "io.github.tolikttaaa.cv-dsl"
+            implementationClass = "cv.gradle.CvDslPlugin"
+            displayName = "CV DSL"
+            description = "Write a CV in a type-safe Kotlin DSL and generate a static portfolio site, " +
+                "a LuaLaTeX PDF and a Markdown document from it."
+            tags.set(listOf("cv", "resume", "dsl", "latex", "pdf"))
+            compatibility {
+                features {
+                    configurationCache = true
+                }
+            }
         }
     }
+}
+
+// CvDslPlugin adds the library in its own version.
+tasks.processResources {
+    val coordinates = "${project.group}:${project.name}:${project.version}"
+    inputs.property("coordinates", coordinates)
+    filesMatching("cv/gradle/artifact.properties") { expand("coordinates" to coordinates) }
+}
+
+// The Javadoc tool finds nothing in Kotlin sources, so the jar holds the Dokka pages.
+tasks.named<Jar>("javadocJar") {
+    from(tasks.dokkaGeneratePublicationHtml)
 }
 
 extensions.configure<DetektExtension> {
@@ -99,7 +135,22 @@ tasks.check {
     dependsOn(tasks.jacocoTestCoverageVerification)
 }
 
+mavenPublishing {
+    configure(GradlePublishPlugin())
+    // Uploads wait for a manual "Publish" in the Central Portal, see docs/releasing.md.
+    publishToMavenCentral()
+    // Only the publish workflow has the key; JitPack and local builds stay unsigned.
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
+}
+
 publishing {
+    repositories {
+        // Lets examples/published test the exact artifacts before they are uploaded.
+        maven {
+            name = "releaseCheck"
+            url = uri(layout.buildDirectory.dir("release-check"))
+        }
+    }
     publications.withType<MavenPublication>().configureEach {
         pom {
             name.set("cv-dsl")
