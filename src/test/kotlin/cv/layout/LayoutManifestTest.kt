@@ -1,7 +1,9 @@
 package cv.layout
 
+import cv.contract.toDocument
 import cv.model.Organization
 import cv.model.PageFit
+import cv.model.RenderTarget
 import cv.testing.namedCv
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +13,6 @@ import kotlin.test.assertTrue
 
 class LayoutManifestTest {
     private val document = namedCv {
-        pdf { maxPages = 2 }
         summary("Summary", "faUser") { paragraph("text") }
         experience("Experience", "faSuitcase", id = "experience", pageFit = PageFit.OnPage(1)) {
             work("Engineer", Organization("Azul"), "City", "2025", emptyList()) { paragraph("text") }
@@ -31,11 +32,13 @@ class LayoutManifestTest {
             item { field("title", "First") }
             item(pageFit = PageFit.SinglePage) { field("title", "Second") }
         }
-    }
+        // Without an entry, a section is not in the PDF, so its rule has no effect.
+        projects("Empty", "faLaptop", id = "empty", pageFit = PageFit.OnPage(9)) {}
+    }.toDocument(RenderTarget.PDF)
 
     @Test
     fun `lists every section and entry with entry keys extending the section id`() {
-        val manifest = LayoutManifest.of(document)
+        val manifest = LayoutManifest.of(document, maxPages = 2)
 
         assertEquals(2, manifest.maxPages)
         assertEquals(
@@ -64,7 +67,7 @@ class LayoutManifestTest {
 
     @Test
     fun `round-trips through its text form and flattens labels to one line`() {
-        val manifest = LayoutManifest.of(document)
+        val manifest = LayoutManifest.of(document, maxPages = 2)
         assertEquals(manifest, LayoutManifest.parse(manifest.render()))
 
         val multiline = LayoutManifest(null, listOf(LayoutElement("a", "Two\tword\nlabel", PageFit.SinglePage)))
@@ -96,6 +99,6 @@ class LayoutManifestTest {
         val conflict = assertFailsWith<IllegalArgumentException> { conflicting.validate() }
         assertEquals("Experience › Role must be on page 2, but its section must be on page 1", conflict.message)
 
-        LayoutManifest.of(document).validate()
+        LayoutManifest.of(document, maxPages = 2).validate()
     }
 }

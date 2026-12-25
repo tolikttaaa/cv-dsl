@@ -1,11 +1,9 @@
 package cv.render.web
 
-import cv.contract.toDocument
 import cv.model.Cv
 import cv.model.RenderTarget
-import cv.model.visibleTo
 import cv.render.CvRenderer
-import cv.render.validateForRendering
+import cv.render.toValidDocument
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -21,11 +19,9 @@ object WebRenderer : CvRenderer {
 
     /** Generates `index.html` and extracts the browser assets into [outDir]. */
     override fun render(cv: Cv, outDir: Path) {
-        val visible = cv.visibleTo(RenderTarget.WEB)
-        require(visible.sections.isNotEmpty()) { "A web portfolio requires at least one section" }
-        visible.validateForRendering()
+        val document = cv.toValidDocument(RenderTarget.WEB)
+        require(document.sections.isNotEmpty()) { "A web portfolio requires at least one section with an entry" }
         Files.createDirectories(outDir)
-        val document = cv.toDocument(RenderTarget.WEB)
         outDir.resolve("index.html").toFile().writeText(WebTemplate.layouts(document.types).render(document))
         WebTemplate.extractTo(outDir)
     }

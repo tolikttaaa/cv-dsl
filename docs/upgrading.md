@@ -31,6 +31,10 @@ Changes that can need action when you update cv-dsl. Everything else is in the
 - **Markdown and the web page leave out empty values.** An empty company, role, date
   or e-mail address no longer leaves a separator or an empty link behind, and empty
   tags and skills are skipped. Line breaks inside a name or a title become spaces.
+- **Sections without an entry and empty lists are left out.** This also applies to a
+  section that has no entry for one of the outputs, because of their `scope`. Until
+  now, such a section was a title without a content, and an empty list next to
+  other text broke the PDF.
 - **The host of a repository is also shown in the education section**, if you use a
   repository as the institution.
 - **References look different in the PDF.** They have the same left edge and

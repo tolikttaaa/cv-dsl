@@ -31,7 +31,7 @@ lists the commands.
 | file | Path of a file, relative to the generated document. |
 | URL | Address of a link, not meant to be shown. |
 | icon | Font Awesome icon, named like its LaTeX command, for example `faCode`. |
-| blocks | Paragraphs and bullet lists of rich text. |
+| blocks | Paragraphs and bullet lists of rich text. None of them is empty. |
 | organization | Name of an organization as rich text: linked if it has a URL, and followed by the code host if it is a repository. |
 | list | Several plain texts, in order. None of them is empty. |
 | details | Several `detail` objects, in order. |

@@ -1,5 +1,6 @@
 package cv.render.latex
 
+import cv.contract.toDocument
 import cv.dsl.CvBuilder
 import cv.layout.LayoutManifest
 import cv.model.Cv
@@ -48,7 +49,8 @@ class LatexLayoutRenderingTest {
                 objects.findAll(source).map { it.groupValues[1] to it.groupValues[2] }
             },
         )
-        assertEquals(LayoutManifest.of(sampleCv), LayoutManifest.parse(latex.resolve("layout.tsv").readText()))
+        val layout = LayoutManifest.of(sampleCv.toDocument(RenderTarget.PDF), maxPages = null)
+        assertEquals(layout, LayoutManifest.parse(latex.resolve("layout.tsv").readText()))
     }
 
     @Test

@@ -5,6 +5,7 @@ import cv.model.CustomSection
 import cv.model.Cv
 import cv.model.EducationEntry
 import cv.model.EducationSection
+import cv.model.PageFit
 import cv.model.Project
 import cv.model.ProjectsSection
 import cv.model.Referee
@@ -24,7 +25,7 @@ import cv.model.WorksSection
  *
  * @property fields The [DocumentType] object.
  * @property contacts [ContactType] objects in the rows of the DSL. A template can ignore the rows.
- * @property sections Sections in the order of the DSL. A template can place them elsewhere.
+ * @property sections Sections in the order of the DSL, except empty ones. A template can place them elsewhere.
  * @property types Types of the objects in the sections.
  */
 internal class CvDocument(
@@ -38,17 +39,27 @@ internal class CvDocument(
  * One section of a [CvDocument].
  *
  * @property fields The [SectionType] object.
- * @property objects The content, all of the same type.
+ * @property entries The content, all of the same type and at least one.
+ * @property pageFit Where the whole section must land in the PDF.
  */
-internal class ContractSection(val fields: ContractObject, val objects: List<ContractObject>) {
+internal class ContractSection(val fields: ContractObject, val entries: List<ContractEntry>, val pageFit: PageFit) {
     /** Unique name in the CV. */
     val id: String get() = fields[SectionType.id]
 
     /** A [SectionKind.typeName], or the type of the [objects] if the CV defines it. */
     val type: String get() = fields[SectionType.type]
+
+    /** The objects of the [entries]. */
+    val objects: List<ContractObject> get() = entries.map { it.content }
 }
 
-/** Turns the elements of this CV that [target] shows into objects of the contract. */
+/** An object of a section, and where it must land in the PDF. Templates get only the [content]. */
+internal class ContractEntry(val content: ContractObject, val pageFit: PageFit)
+
+/**
+ * Turns the elements of this CV that [target] shows into objects of the contract.
+ * A section without any of them is left out, so no output has a title without a content.
+ */
 internal fun Cv.toDocument(target: RenderTarget): CvDocument {
     val types = CvTypes.of(this)
     return CvDocument(
@@ -56,7 +67,9 @@ internal fun Cv.toDocument(target: RenderTarget): CvDocument {
         contacts = social
             .mapIndexed { index, row -> row.toContacts(target, "Header, row ${index + 1}") }
             .filter { it.isNotEmpty() },
-        sections = sections.filter { it.scope.includes(target) }.map { it.toContractSection(types, target) },
+        sections = sections.filter { it.scope.includes(target) }
+            .map { it.toContractSection(types, target) }
+            .filter { it.entries.isNotEmpty() },
         types = types,
     )
 }
@@ -80,7 +93,9 @@ private const val LANGUAGE = "en"
 
 /** Turns the contacts that [target] shows into objects of the contract. [place] is the owner of the contacts. */
 internal fun List<Social>.toContacts(target: RenderTarget, place: String): List<ContractObject> =
-    convertVisible(target, "$place, contact", Social::scope, Social::toContact)
+    mapIndexedNotNull { index, contact ->
+        if (contact.scope.includes(target)) contact.toContact("$place, contact ${index + 1}") else null
+    }
 
 /** Turns this contact into an object of the contract. */
 internal fun Social.toContact(place: String = "Contact"): ContractObject = when (this) {
@@ -112,16 +127,17 @@ private val Section.typeName: String
         is CustomSection -> type
     }
 
-private fun Section.toObjects(types: CvTypes, target: RenderTarget): List<ContractObject> {
-    val entry = "$place, entry"
+private fun Section.toEntries(types: CvTypes, target: RenderTarget): List<ContractEntry> {
+    val visible = VisibleEntries(target, place)
     return when (this) {
-        is SummarySection -> summaryObjects()
-        is WorksSection -> works.convertVisible(target, entry, Work::scope) { toObject(it, types) }
-        is SkillsSection -> entries.convertVisible(target, entry, SkillEntry::scope) { toObject(it, types) }
-        is ProjectsSection -> projects.convertVisible(target, entry, Project::scope) { toObject(it, types) }
-        is EducationSection -> entries.convertVisible(target, entry, EducationEntry::scope) { toObject(it, types) }
-        is ReferencesSection -> referees.convertVisible(target, entry, Referee::scope) { toObject(it, types, target) }
-        is CustomSection -> items.convertVisible(target, entry, CustomItem::scope) { toObject(it, types.own(type)) }
+        is SummarySection -> summaryEntry()
+        is WorksSection -> visible.of(works, Work::scope, Work::pageFit) { toObject(it, types) }
+        is SkillsSection -> visible.of(entries, SkillEntry::scope, SkillEntry::pageFit) { toObject(it, types) }
+        is ProjectsSection -> visible.of(projects, Project::scope, Project::pageFit) { toObject(it, types) }
+        is EducationSection ->
+            visible.of(entries, EducationEntry::scope, EducationEntry::pageFit) { toObject(it, types) }
+        is ReferencesSection -> visible.of(referees, Referee::scope, Referee::pageFit) { toObject(it, types, target) }
+        is CustomSection -> visible.of(items, CustomItem::scope, CustomItem::pageFit) { toObject(it, types.own(type)) }
     }
 }
 
@@ -135,29 +151,29 @@ private fun Section.toContractSection(types: CvTypes, target: RenderTarget): Con
         it[SectionType.title] = shownTitle
         it[SectionType.icon] = icon
     }
-    return ContractSection(fields, toObjects(types, target))
+    return ContractSection(fields, toEntries(types, target), pageFit)
 }
 
 /** How error messages name this section. */
 internal val Section.place: String get() = "Section \"$id\""
 
-/**
- * Converts the elements that [target] shows. Each one gets its place for error
- * messages: [label] and its number in the DSL, which counts hidden elements too.
- */
-private fun <E> List<E>.convertVisible(
-    target: RenderTarget,
-    label: String,
-    scope: (E) -> RenderScope,
-    convert: E.(String) -> ContractObject,
-): List<ContractObject> = mapIndexedNotNull { index, element ->
-    if (scope(element).includes(target)) element.convert("$label ${index + 1}") else null
+/** Converts the entries of the section at [place] that [target] shows. */
+private class VisibleEntries(private val target: RenderTarget, private val place: String) {
+    /** Each entry gets its place for error messages: its number in the DSL, which counts hidden entries too. */
+    fun <E> of(
+        entries: List<E>,
+        scope: (E) -> RenderScope,
+        pageFit: (E) -> PageFit,
+        convert: E.(String) -> ContractObject,
+    ): List<ContractEntry> = entries.mapIndexedNotNull { index, entry ->
+        if (!scope(entry).includes(target)) return@mapIndexedNotNull null
+        ContractEntry(entry.convert("$place, entry ${index + 1}"), pageFit(entry))
+    }
 }
 
-/** A summary without a text stays valid: on the web page, it still shows the name and the contacts. */
-private fun SummarySection.summaryObjects(): List<ContractObject> =
-    if (FieldKind.Blocks.isEmpty(text)) {
-        emptyList()
-    } else {
-        listOf(ContractObject.of(SummaryType, place) { it[SummaryType.description] = text })
-    }
+/** The text of a summary is its only entry, so the page rule of the section applies to it. */
+private fun SummarySection.summaryEntry(): List<ContractEntry> {
+    if (FieldKind.Blocks.isEmpty(text)) return emptyList()
+    val summary = ContractObject.of(SummaryType, place) { it[SummaryType.description] = text }
+    return listOf(ContractEntry(summary, PageFit.Anywhere))
+}

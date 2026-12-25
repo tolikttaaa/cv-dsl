@@ -1,18 +1,17 @@
 package cv.layout
 
+import cv.contract.ContractObject
+import cv.contract.ContractSection
+import cv.contract.CvDocument
+import cv.contract.EducationType
 import cv.contract.ItemType
-import cv.model.CustomItem
-import cv.model.CustomSection
-import cv.model.Cv
-import cv.model.EducationSection
+import cv.contract.ProjectType
+import cv.contract.RefereeType
+import cv.contract.SectionKind
+import cv.contract.SectionType
+import cv.contract.SkillType
+import cv.contract.WorkType
 import cv.model.PageFit
-import cv.model.ProjectsSection
-import cv.model.ReferencesSection
-import cv.model.Section
-import cv.model.SkillsSection
-import cv.model.SummarySection
-import cv.model.WorksSection
-import cv.model.plainText
 
 /**
  * One element of the PDF whose pages are tracked: a section or one of its
@@ -82,16 +81,17 @@ internal data class LayoutManifest(val maxPages: Int?, val elements: List<Layout
         private const val ELEMENT_FIELDS = 4
         private const val ON_PAGE_PREFIX = "page:"
 
-        /** Lists the tracked elements of [cv], which must already be filtered for the PDF. */
-        fun of(cv: Cv): LayoutManifest = LayoutManifest(
-            maxPages = cv.pdf.maxPages,
-            elements = cv.sections.flatMap { section ->
-                val sectionElement = LayoutElement(section.id, section.title, section.pageFit)
-                listOf(sectionElement) + section.entryRules().mapIndexed { index, (label, fit) ->
-                    LayoutElement(LayoutKeys.entry(section.id, index), "${section.title} › $label", fit)
-                }
-            },
-        )
+        /** Lists the tracked elements of [document], which is the one of the PDF. */
+        fun of(document: CvDocument, maxPages: Int?) = LayoutManifest(maxPages, document.sections.flatMap(::elements))
+
+        private fun elements(section: ContractSection): List<LayoutElement> {
+            val title = section.fields[SectionType.title]
+            // The only entry of a summary has no name, and the rule of the section applies to it.
+            val entries = if (section.type == SectionKind.SUMMARY.typeName) emptyList() else section.entries
+            return listOf(LayoutElement(section.id, title, section.pageFit)) + entries.mapIndexed { index, entry ->
+                LayoutElement(LayoutKeys.entry(section.id, index), "$title › ${entry.content.label}", entry.pageFit)
+            }
+        }
 
         /** Parses a manifest produced by [render]. */
         fun parse(text: String): LayoutManifest {
@@ -132,18 +132,15 @@ internal data class LayoutManifest(val maxPages: Int?, val elements: List<Layout
 
         private fun String.singleLine(): String = replace(Regex("\\s+"), " ").trim()
 
-        /** Label and page rule of each entry, in rendering order; the summary has no entries. */
-        private fun Section.entryRules(): List<Pair<String, PageFit>> = when (this) {
-            is SummarySection -> emptyList()
-            is WorksSection -> works.map { "${it.role}, ${it.company.name}" to it.pageFit }
-            is SkillsSection -> entries.map { it.category to it.pageFit }
-            is ProjectsSection -> projects.map { it.name to it.pageFit }
-            is EducationSection -> entries.map { it.years to it.pageFit }
-            is ReferencesSection -> referees.map { it.name to it.pageFit }
-            is CustomSection -> items.map { it.title to it.pageFit }
-        }
-
-        private val CustomItem.title: String
-            get() = fields.find { it.name == ItemType.title.name }?.value?.plainText.orEmpty()
+        private val ContractObject.label: String
+            get() = when (type.base) {
+                WorkType -> "${this[WorkType.role]}, ${this[WorkType.company].name}"
+                SkillType -> this[SkillType.category]
+                ProjectType -> this[ProjectType.name]
+                EducationType -> this[EducationType.dates]
+                RefereeType -> this[RefereeType.name]
+                ItemType -> this[ItemType.title]
+                else -> error("\"$type\" is not the type of an entry")
+            }
     }
 }

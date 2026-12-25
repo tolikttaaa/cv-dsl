@@ -259,7 +259,7 @@ class GeneratedFilesTest {
     private fun document(section: String, photo: String?): Cv = namedCv {
         firstName = "Ada"
         photo?.let { photo(it) }
-        experience("Certificates", "faAward", id = section) {}
+        skills("Certificates", "faAward", id = section) { entry("Technical", listOf("Kotlin")) }
     }
 
     private fun Path.names(): List<String> = listDirectoryEntries().filterNot(Files::isHidden).map { it.name }.sorted()

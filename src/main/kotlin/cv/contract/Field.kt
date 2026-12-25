@@ -63,15 +63,24 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
     }
 
     /** Paragraphs and bullet lists. */
-    data object Blocks : FieldKind<Description>("blocks", "Paragraphs and bullet lists of rich text.") {
+    data object Blocks : FieldKind<Description>(
+        "blocks",
+        "Paragraphs and bullet lists of rich text. None of them is empty.",
+    ) {
+        /** Without the parts that a loop in the CV left empty. LaTeX does not even accept an empty list. */
+        override fun normalize(value: Description) = Description(
+            value.blocks.mapNotNull { block ->
+                when (block) {
+                    is Paragraph -> block.takeUnless { StyledText.isEmpty(it.text) }
+                    is Bullets ->
+                        Bullets(block.items.filterNot(StyledText::isEmpty)).takeUnless { it.items.isEmpty() }
+                }
+            },
+        )
+
         override fun write(value: Description, format: ValueFormat) = format.blocks(value)
 
-        override fun isEmpty(value: Description) = value.blocks.all { block ->
-            when (block) {
-                is Paragraph -> StyledText.isEmpty(block.text)
-                is Bullets -> block.items.all(StyledText::isEmpty)
-            }
-        }
+        override fun isEmpty(value: Description) = normalize(value).blocks.isEmpty()
     }
 
     /** An organization. */

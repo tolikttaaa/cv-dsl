@@ -1,9 +1,9 @@
 package cv.contract
 
 import cv.contract.check.ContractSamples
+import cv.dsl.DescriptionBuilder
 import cv.dsl.cv
 import cv.dsl.plainText
-import cv.model.CustomSection
 import cv.model.Cv
 import cv.model.EducationEntry
 import cv.model.EducationSection
@@ -11,7 +11,6 @@ import cv.model.Organization
 import cv.model.RenderScope
 import cv.model.RenderTarget
 import cv.model.SkillEntry
-import cv.model.visibleTo
 import cv.testing.namedCv
 import cv.testing.sampleCv
 import kotlin.test.Test
@@ -90,9 +89,6 @@ class CvDocumentTest {
         for ((target, titles) in mapOf(RenderTarget.PDF to pdf, RenderTarget.WEB to listOf(listOf("Everywhere")))) {
             val sections = scoped.toDocument(target).sections
             assertEquals(titles, sections.map { section -> section.objects.map { it[ItemType.title] } })
-            // The page rules of the PDF come from the model.
-            val visible = scoped.visibleTo(target).sections.map { it as CustomSection }
-            assertEquals(titles.map { it.size }, visible.map { it.items.size })
         }
     }
 
@@ -164,9 +160,38 @@ class CvDocumentTest {
     }
 
     @Test
-    fun `a summary without a text is a section without objects`() {
-        val document = namedCv { summary("Summary", "faUser") {} }.toDocument(RenderTarget.WEB)
-        assertEquals(emptyList(), document.sections.single().objects)
+    fun `a section without visible entries is not part of the document`() {
+        val webOnly = RenderScope.only(RenderTarget.WEB)
+        val document = namedCv {
+            summary("Summary", "faUser") { paragraph(" "); bullets { item("") } }
+            experience("Jobs", "faSuitcase", id = "jobs") {}
+            skills("Skills", "faCode") { entry("Web only", listOf("A"), webOnly) }
+            projects("Projects", "faLaptop") {}
+            education("Education", "faGraduationCap") {}
+            references("References", "faQuoteLeft") {}
+            objects("Talks", "faMicrophone", id = "talks", type = "talk") {}
+            objects("Awards", "faAward", id = "awards", type = "award") { item { field("title", "A") } }
+        }
+        assertEquals(listOf("awards"), document.toDocument(RenderTarget.PDF).sections.map { it.id })
+        assertEquals(listOf("skills", "awards"), document.toDocument(RenderTarget.WEB).sections.map { it.id })
+    }
+
+    @Test
+    fun `empty parts of a description are not part of the document`() {
+        fun description(content: DescriptionBuilder.() -> Unit) =
+            namedCv { summary("Summary", "faUser", block = content) }
+                .toDocument(RenderTarget.PDF).sections.single().objects.single()[SummaryType.description]
+
+        val filled = description { paragraph("A"); bullets { item("B") }; paragraph("C") }
+        val withEmptyParts = description {
+            bullets {}
+            paragraph("A")
+            paragraph(" ")
+            bullets { item(" "); item("B"); item("") }
+            bullets { item("") }
+            paragraph("C")
+        }
+        assertEquals(filled, withEmptyParts)
     }
 
     @Test
