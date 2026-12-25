@@ -4,6 +4,7 @@ import cv.model.Cv
 import cv.render.latex.LatexRenderer
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
+import org.apache.pdfbox.text.TextPosition
 import java.awt.image.BufferedImage
 import java.nio.file.Path
 import javax.imageio.ImageIO
@@ -11,18 +12,30 @@ import kotlin.test.assertTrue
 
 /** A CV compiled with the real LuaLaTeX. */
 internal class CompiledPdf(path: Path) {
-    /** Text of every page, in reading order. */
-    val pages: List<String> = Loader.loadPDF(path.toFile()).use { document ->
-        (1..document.numberOfPages).map { page ->
-            PDFTextStripper().apply {
-                sortByPosition = true
-                startPage = page
-                endPage = page
-            }.getText(document)
-        }
+    /** A line of text and the distance of its baseline from the top of its page, in points. */
+    private data class Line(val text: String, val baseline: Float)
+
+    private val lines = mutableListOf<Line>()
+
+    /** Text of the document, in reading order. */
+    val text: String = Loader.loadPDF(path.toFile()).use { document ->
+        object : PDFTextStripper() {
+            // Called once per word.
+            override fun writeString(text: String, positions: List<TextPosition>) {
+                val baseline = positions.first().yDirAdj
+                val line = lines.lastOrNull()?.takeIf { it.baseline == baseline }
+                if (line != null) lines.removeLast()
+                lines += Line(line?.text.orEmpty() + text, baseline)
+                super.writeString(text, positions)
+            }
+        }.apply { sortByPosition = true }.getText(document)
     }
 
-    val text: String = pages.joinToString("\n")
+    /** Vertical distance in points between the lines that contain [upper] and [lower]. */
+    fun distance(upper: String, lower: String): Float = baseline(lower) - baseline(upper)
+
+    private fun baseline(expected: String): Float =
+        lines.single { expected.squeeze() in it.text.squeeze() }.baseline
 
     /**
      * Asserts that the PDF shows every one of [expected]. White space and case

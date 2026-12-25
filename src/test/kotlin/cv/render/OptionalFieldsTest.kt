@@ -1,0 +1,94 @@
+package cv.render
+
+import cv.dsl.cv
+import cv.model.Cv
+import cv.model.Organization
+import cv.render.markdown.MarkdownRenderer
+import cv.render.web.WebRenderer
+import cv.testing.compilePdf
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.readText
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Tags keep their text, and empty tags and locations leave no trace in any format. */
+class OptionalFieldsTest {
+    @TempDir
+    lateinit var directory: Path
+
+    @Test
+    fun `every tag is one chip with unchanged text in the PDF`() {
+        val pdf = document.compilePdf(directory)
+
+        pdf.assertContains("C, C++ CI/CD", "1 ... 4", "100% {safe}", "Rust, Go a...z")
+    }
+
+    @Test
+    fun `an entry without tags reserves no space for them in the PDF`() {
+        val pdf = document.compilePdf(directory)
+
+        // The tag row is roughly one line high; the gap after an entry stays the same.
+        for (kind in listOf("Work", "Project")) {
+            val withTags = pdf.distance("$kind body with tags.", "$kind without tags")
+            val withoutTags = pdf.distance("$kind body without tags.", "$kind after")
+            val afterTagRow = pdf.distance("$kind chip", "$kind without tags")
+            assertTrue(withTags - withoutTags > MINIMUM_LINE, "$kind: $withTags pt with, $withoutTags pt without tags")
+            assertTrue(abs(withoutTags - afterTagRow) < TOLERANCE, "$kind: $withoutTags pt, not $afterTagRow pt")
+        }
+    }
+
+    @Test
+    fun `an empty location leaves no separator`() {
+        val pdf = document.compilePdf(directory)
+        pdf.assertContains("Work without tags, Acme 2021", "Degree: School\n")
+        assertFalse("Acme," in pdf.text, pdf.text)
+        assertFalse("School," in pdf.text, pdf.text)
+
+        MarkdownRenderer.render(document, directory)
+        val markdown = directory.resolve("cv.md").readText()
+        assertContains(markdown, "**Acme** · 2021\n")
+        assertContains(markdown, "Degree: **School**\n")
+
+        WebRenderer.render(document, directory)
+        val html = directory.resolve("index.html").readText()
+        assertContains(html, """<div class="work-sub"><strong>Acme</strong></div>""")
+        assertContains(html, "Degree: <strong>School</strong></div>")
+    }
+
+    private val document: Cv = cv {
+        firstName = "Ada"
+        lastName = "Lovelace"
+        tagline = "Pioneer"
+        footerText = "CV"
+        experience("Experience", "faSuitcase", id = "experience") {
+            work("Work with tags", Organization("Beta"), "London", "2020", listOf("Work chip", "C, C++", "CI/CD")) {
+                paragraph("Work body with tags.")
+            }
+            work("Work without tags", Organization("Acme"), "", "2021") { paragraph("Work body without tags.") }
+            work("Work after", Organization("Beta"), "London", "2022", listOf("1", "...", "4", "100% {safe}")) {
+                paragraph("Last work body.")
+            }
+        }
+        projects("Projects", "faLaptop") {
+            project("Project with tags", Organization("Beta"), "2020", listOf("Project chip", "Rust, Go", "a...z")) {
+                paragraph("Project body with tags.")
+            }
+            project("Project without tags", Organization("Beta"), "2021") {
+                bullets { item("Project body without tags.") }
+            }
+            project("Project after", Organization("Beta"), "2022") { paragraph("Last project body.") }
+        }
+        education("Education", "faGraduationCap") {
+            entry("1830", degree = "Degree", institution = Organization("School"), location = "")
+        }
+    }
+
+    private companion object {
+        const val MINIMUM_LINE = 9f
+        const val TOLERANCE = 2f
+    }
+}

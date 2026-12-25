@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Assumptions.abort
 import java.io.File
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The real LuaLaTeX for tests that compile documents.
@@ -15,6 +17,8 @@ import kotlin.test.assertEquals
  */
 internal object Lualatex {
     const val REQUIRED_VARIABLE = "CV_DSL_REQUIRE_LATEX"
+
+    private const val TIMEOUT_MINUTES = 2L
 
     private val candidates = listOf("/Library/TeX/texbin/lualatex", "lualatex")
 
@@ -28,14 +32,22 @@ internal object Lualatex {
         abort("LuaLaTeX is not installed")
     }
 
-    /** Compiles [file] inside [directory] and returns the output of LuaLaTeX. Any TeX error fails the test. */
+    /**
+     * Compiles [file] inside [directory] and returns the output of LuaLaTeX.
+     * A TeX error or an endless loop fails the test.
+     */
     fun compile(directory: Path, file: String): String {
+        val log = directory.resolve("$file.output").toFile()
         val process = ProcessBuilder(executable(), "-interaction=nonstopmode", file)
             .directory(directory.toFile())
             .redirectErrorStream(true)
+            .redirectOutput(log)
             .start()
-        val output = process.inputStream.bufferedReader().use { it.readText() }
-        assertEquals(0, process.waitFor(), output)
+        val finished = process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)
+        if (!finished) process.destroyForcibly()
+        assertTrue(finished, "LuaLaTeX did not finish within $TIMEOUT_MINUTES minutes")
+        val output = log.readText()
+        assertEquals(0, process.exitValue(), output)
         return output
     }
 

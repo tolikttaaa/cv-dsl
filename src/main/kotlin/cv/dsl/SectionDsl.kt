@@ -22,9 +22,9 @@ class WorksBuilder {
      * @param role Job title.
      * @param company Employer; the name is always rendered in bold and linked
      *   when [Organization.url] is set.
-     * @param location City / country, shown next to the company.
+     * @param location City / country, shown next to the company. May be empty.
      * @param dates Human-readable period, e.g. `"May 2021 – January 2023"`.
-     * @param tags Technology keywords shown as chips under the description.
+     * @param tags Technology keywords shown as chips under the description. May be omitted.
      * @param scope Render targets the element appears in.
      * @param pageFit Where the position must land in the PDF.
      * @param description Body text: paragraphs and bullet lists.
@@ -34,7 +34,7 @@ class WorksBuilder {
         company: Organization,
         location: String,
         dates: String,
-        tags: List<String>,
+        tags: List<String> = emptyList(),
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
         description: DescriptionBuilder.() -> Unit,
@@ -89,7 +89,7 @@ class ProjectsBuilder {
      * @param company Organization the project was built at; the name is always
      *   rendered in bold and linked when [Organization.url] is set.
      * @param dates Human-readable period, e.g. `"2022"` or `"May 2021 – January 2023"`.
-     * @param tags Technology keywords shown as chips under the description.
+     * @param tags Technology keywords shown as chips under the description. May be omitted.
      * @param scope Render targets the element appears in.
      * @param pageFit Where the project must land in the PDF.
      * @param description Body text: paragraphs and bullet lists.
@@ -98,7 +98,7 @@ class ProjectsBuilder {
         name: String,
         company: Organization,
         dates: String,
-        tags: List<String>,
+        tags: List<String> = emptyList(),
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
         description: DescriptionBuilder.() -> Unit,
@@ -145,7 +145,7 @@ class EducationBuilder {
      * @param years Period label, e.g. `"2018 – 2022"`.
      * @param degree What was obtained, e.g. `"Bachelor’s Degree in Software Engineering"`.
      * @param institution School or university.
-     * @param location City / country of the institution.
+     * @param location City / country of the institution. May be empty.
      * @param scope Render targets the element appears in.
      * @param pageFit Where the milestone must land in the PDF.
      */
@@ -161,7 +161,7 @@ class EducationBuilder {
             +"$degree: "
             val url = institution.url
             if (url != null) link(url) { bold(institution.name) } else bold(institution.name)
-            +", $location"
+            if (location.isNotEmpty()) +", $location"
         }, scope, pageFit)
     }
 }

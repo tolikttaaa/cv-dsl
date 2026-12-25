@@ -34,7 +34,7 @@ internal object LatexWorkRenderer : ElementRenderer<Work, LatexRenderContext> {
             appendLine("""        {""")
             append(description.renderLatexBlocks(indent = 3))
             appendLine("""        }""")
-            appendLine("""        {${latexEscape(tags.joinToString(", "))}}""")
+            appendLine("""        {${tags.renderLatexTags()}}""")
         }
     }
 }
