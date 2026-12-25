@@ -1,12 +1,12 @@
 # Versions owned by the standalone cv-dsl library and Gradle plugin build.
 [versions]
 java = "21"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 # Kotlin language level and standard library of the published artifact. The
 # compiler of the previous release can still read it, so consumers need
 # Kotlin 2.1 or newer (tested by the consumer job in CI).
 artifact-kotlin = "2.2.0"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.8"
 dokka = "2.3.1"
 maven-publish = "0.37.0"
 plugin-publish = "2.2.1"
