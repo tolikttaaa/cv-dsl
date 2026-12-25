@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. Releases follow
 [Semantic Versioning](https://semver.org/) and are automated by Release Please.
 
+## [0.5.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.4.0...v0.5.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* keep tags intact and leave no gaps for empty fields ([#54](https://github.com/tolikttaaa/cv-dsl/issues/54)) ([de8f0ad](https://github.com/tolikttaaa/cv-dsl/commit/de8f0ad72c2101c2b98bb2a067b2c07d54cbea87)), refs [#21](https://github.com/tolikttaaa/cv-dsl/issues/21)
+* remove and replace only files that cv-dsl generated ([#58](https://github.com/tolikttaaa/cv-dsl/issues/58)) ([913f735](https://github.com/tolikttaaa/cv-dsl/commit/913f73538f0dd21f94c100d8e57bbd1829822dd5))
+* remove generated files that are no longer part of the CV ([#57](https://github.com/tolikttaaa/cv-dsl/issues/57)) ([2e7fc66](https://github.com/tolikttaaa/cv-dsl/commit/2e7fc667956c03122ccac4d1a1cf9e2269797f94)), refs [#23](https://github.com/tolikttaaa/cv-dsl/issues/23)
+* use the build directory of the project that applies the plugin ([#55](https://github.com/tolikttaaa/cv-dsl/issues/55)) ([1d9e2e8](https://github.com/tolikttaaa/cv-dsl/commit/1d9e2e8d2a9bafd780ac3490605a5d827ae9d859)), refs [#22](https://github.com/tolikttaaa/cv-dsl/issues/22)
+
 ## [0.4.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.3.0...v0.4.0) (2026-12-24)
 
 
