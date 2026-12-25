@@ -106,7 +106,7 @@ The generated sources contain objects with named fields and no layout:
 | `cv.tex` | The document class, the settings of the PDF, the document fields, the contacts and the order of the sections |
 | `sections/<id>.tex` | One section with its objects |
 | `cvdsl-base.sty` | The contract in LaTeX: stores the data, runs the layouts, records page marks and reports errors. Its header documents all commands for templates |
-| `cvdsl-base.lua` | A part of `cvdsl-base.sty`: lets a box or a table split at the places that the CV allows |
+| `cvdsl-base.lua` | A part of `cvdsl-base.sty`: lets a box or a table split at the places that the CV allows, and puts page marks into their text |
 | `cvdsl.cls` | The built-in template. It uses only the documented commands |
 
 - A template is a document class. It defines a layout for the document, for the
@@ -292,8 +292,14 @@ of a page that is too short for its content. TeX reports such a page as an "Over
 \vbox" in the log. Without this message, the template put the element there on
 purpose.
 
-Marks sit inside an element's boxes, or right after a section title followed
-by `\nobreak`, so they never add a page breakpoint or move a baseline.
+A mark belongs to the text of its element before it. If there is none yet, it belongs
+to the paragraph after it. `cvdsl-base.lua` moves the mark into this text, so a page
+cannot break between them, and the mark adds neither a page breakpoint nor space.
+Lua finds the text because every node of the document has the number of its section or
+object as an attribute. After `\cvdslObjects`, marks belong to the section again. The
+number of pages is written after the last page, so it includes pages that a template
+adds at the end. `PageMarkPlacementTest` checks all of this with templates that place
+their marks in different ways.
 
 `cvdsl.cls` keeps every section title on the page of its first entry.
 `CompiledCvTest` checks this for every type of section.

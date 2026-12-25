@@ -412,7 +412,8 @@ the same.
 
 - JDK 21 or newer, Gradle 8.14 or newer and Kotlin 2.1 or newer. CI tests the
   oldest supported versions of Gradle and Kotlin and the current ones;
-- LuaLaTeX from TeX Live or MacTeX only for PDF compilation;
+- LuaLaTeX with LaTeX from June 2021 or newer, for example from TeX Live or
+  MacTeX 2022, only for PDF compilation;
 - no external tool is required for web or LaTeX-source generation.
 
 ## Development

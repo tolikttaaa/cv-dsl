@@ -33,11 +33,15 @@ class CvdslClassTest {
             "mark_before_space" to """A\cvdslMark{} B""",
             "column" to """\vbox{\hsize4cm A\par\vskip9pt B}""",
             "column_with_mark" to """\vbox{\hsize4cm A\par\vskip9pt\cvdslMark B}""",
+            // The height of this box is the one of its first line.
+            "top" to """\vtop{\hsize4cm\parskip3pt A\par B}""",
+            "top_with_mark" to """\vtop{\hsize4cm\parskip3pt\cvdslMark A\par B}""",
         )
 
         assertEquals(sizes.getValue("plain"), sizes.getValue("mark_after_space"))
         assertEquals(sizes.getValue("plain"), sizes.getValue("mark_before_space"))
         assertEquals(sizes.getValue("column"), sizes.getValue("column_with_mark"))
+        assertEquals(sizes.getValue("top"), sizes.getValue("top_with_mark"))
     }
 
     @Test
