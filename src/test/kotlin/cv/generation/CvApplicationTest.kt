@@ -68,6 +68,17 @@ class CvApplicationTest {
     }
 
     @Test
+    fun `run writes into an explicit build directory`() {
+        val noPhoto = sampleCv.copy(photo = null)
+        val out = root.resolve("custom/out")
+
+        CvApplication(noPhoto, report = {}).run(arrayOf(root.toString(), "markdown", out.toString()))
+
+        assertTrue(Files.isRegularFile(out.resolve("markdown/cv.md")))
+        assertFalse(Files.exists(root.resolve("build")))
+    }
+
+    @Test
     fun `generates the Markdown target on its own`() {
         val noPhoto = sampleCv.copy(photo = null)
         CvApplication(noPhoto, report = {}).generate(root, GenerationTarget.Markdown)

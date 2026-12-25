@@ -57,7 +57,8 @@ abstract class ServeCvSiteTask : DefaultTask() {
             val details = log.takeIf { it.isFile }?.readText()?.trim().orEmpty()
             throw GradleException("Preview server failed to start. See $log\n$details")
         }
-        logger.lifecycle("Serving build/site at http://$HOST:${port.get()}/ (stop with: ./gradlew stopSite)")
+        val site = siteDirectory.get().asFile
+        logger.lifecycle("Serving $site at http://$HOST:${port.get()}/ (stop with: ./gradlew stopSite)")
     }
 
     private fun waitForServer(port: Int): Boolean {
