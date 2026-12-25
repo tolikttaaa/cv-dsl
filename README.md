@@ -45,7 +45,7 @@ so the version is declared once:
 // build.gradle.kts
 plugins {
     kotlin("jvm") version "2.5.0"
-    id("io.github.tolikttaaa.cv-dsl") version "0.4.0" // x-release-please-version
+    id("io.github.tolikttaaa.cv-dsl") version "0.5.0" // x-release-please-version
 }
 
 repositories {
@@ -284,14 +284,14 @@ Earlier versions were installed from JitPack:
 ```kotlin
 buildscript {
     repositories { maven("https://jitpack.io") }
-    dependencies { classpath("com.github.tolikttaaa:cv-dsl:v0.4.0") }
+    dependencies { classpath("com.github.tolikttaaa:cv-dsl:v0.5.0") }
 }
 
 apply(plugin = "cv.dsl.generation")
 
 repositories { maven("https://jitpack.io") }
 
-dependencies { implementation("com.github.tolikttaaa:cv-dsl:v0.4.0") }
+dependencies { implementation("com.github.tolikttaaa:cv-dsl:v0.5.0") }
 ```
 <!-- x-release-please-end -->
 
