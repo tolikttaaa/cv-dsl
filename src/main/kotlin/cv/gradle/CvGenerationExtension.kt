@@ -6,7 +6,10 @@ import org.gradle.api.provider.SetProperty
 
 /** Consumer-facing configuration for the reusable CV generation tasks. */
 abstract class CvGenerationExtension {
-    /** Main class that accepts `[root, latex|web|markdown|all]`; defaults to `cv.MainKt`. */
+    /**
+     * Main class that passes its arguments to [cv.generation.CvApplication.run]:
+     * `[root, latex|web|markdown|all, buildDirectory]`. Defaults to `cv.MainKt`.
+     */
     abstract val mainClass: Property<String>
 
     /**
