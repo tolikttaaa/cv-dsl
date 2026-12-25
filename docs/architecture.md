@@ -282,9 +282,13 @@ against the compiled PDF in three steps:
 Marks sit inside an element's boxes, or right after a section title followed
 by `\nobreak`, so they never add a page breakpoint or move a baseline.
 
-`cvdsl.cls` keeps every section title on the page of its first entry. `longtable`
-would allow and even force a page break between them, so the class changes it.
+`cvdsl.cls` keeps every section title on the page of its first entry.
 `CompiledCvTest` checks this for every type of section.
+
+The class also decides in one place about the space between two entries: the
+macros `\cv@entry` and `\cv@lineentry`. It does not depend on what an entry
+contains, and `EntrySpacingTest` measures it. The layout of an entry must not add
+space at its end.
 
 ## Public compatibility
 
