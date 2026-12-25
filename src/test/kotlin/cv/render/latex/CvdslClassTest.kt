@@ -17,30 +17,50 @@ class CvdslClassTest {
 
     @Test
     fun `a link keeps the space that follows it`() {
-        val widths = measure(
-            "link" to """\link{https://example.com}{Link} text""",
+        val sizes = measure(
+            "link" to """\cvdslLink{https://example.com}{Link} text""",
             "plain" to "Link text",
         )
 
-        assertEquals(widths.getValue("plain"), widths.getValue("link"))
+        assertEquals(sizes.getValue("plain"), sizes.getValue("link"))
     }
 
-    /** Widths of each fragment typeset in an `\hbox`, as printed by TeX. */
+    @Test
+    fun `a page mark does not change the spacing`() {
+        val sizes = measure(
+            "plain" to "A B",
+            "mark_after_space" to """A \cvdslMark B""",
+            "mark_before_space" to """A\cvdslMark{} B""",
+            "column" to """\vbox{\hsize4cm A\par\vskip9pt B}""",
+            "column_with_mark" to """\vbox{\hsize4cm A\par\vskip9pt\cvdslMark B}""",
+        )
+
+        assertEquals(sizes.getValue("plain"), sizes.getValue("mark_after_space"))
+        assertEquals(sizes.getValue("plain"), sizes.getValue("mark_before_space"))
+        assertEquals(sizes.getValue("column"), sizes.getValue("column_with_mark"))
+    }
+
+    /**
+     * Width and height of each fragment typeset in an `\hbox`, as printed by TeX.
+     * The fragments stand in a section, because page marks need one.
+     */
     private fun measure(vararg fragments: Pair<String, String>): Map<String, String> {
         LatexTemplate.extractTo(directory)
         directory.resolve("measure.tex").writeText(
             buildString {
                 appendLine("""\documentclass[localFont]{cvdsl}""")
-                appendLine("""\begin{document}""")
+                appendLine("""\cvdslSectionLayout{measure}{%""")
                 for ((name, fragment) in fragments) {
-                    appendLine("""\setbox0\hbox{$fragment}\typeout{WIDTH $name=\the\wd0}""")
+                    appendLine("""\setbox0\hbox{$fragment}\typeout{SIZE $name=\the\wd0,\the\ht0}%""")
                 }
-                appendLine("""x""")
+                appendLine("}")
+                appendLine("""\begin{document}""")
+                appendLine("""\cvdslSection{key}{type = {measure}}{}x""")
                 appendLine("""\end{document}""")
             },
         )
         val output = Lualatex.compile(directory, "measure.tex")
-        return Regex("""^WIDTH (\w+)=(\S+)$""", RegexOption.MULTILINE).findAll(output)
+        return Regex("""^SIZE (\w+)=(\S+)$""", RegexOption.MULTILINE).findAll(output)
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
 }

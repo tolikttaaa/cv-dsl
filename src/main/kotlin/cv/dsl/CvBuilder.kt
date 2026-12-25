@@ -33,7 +33,7 @@ import cv.model.WorksSection
  */
 @CvDsl
 class CvBuilder {
-    /** Given name in display case (uppercased for the PDF header by the LaTeX renderer). */
+    /** Given name in display case (the built-in LaTeX template shows it in capitals). */
     var firstName: String = ""
 
     /** Family name in display case. */

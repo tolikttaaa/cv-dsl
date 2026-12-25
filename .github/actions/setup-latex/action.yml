@@ -1,5 +1,5 @@
 name: Set up LaTeX
-description: Installs LuaLaTeX with the packages that cvdsl.cls needs, and caches the installation.
+description: Installs LuaLaTeX with the packages that the built-in template needs, and caches the installation.
 
 runs:
   using: composite

@@ -16,6 +16,13 @@ class ContractObject private constructor(val type: ObjectType, private val value
     /** The fields that have a value. */
     val presentFields: Set<Field<*>> get() = values.keys
 
+    /** The names and values of all present fields in the order of the contract, written in [format]. */
+    internal fun write(format: ValueFormat): List<Pair<String, String>> =
+        type.fields.mapNotNull { field -> write(field, format)?.let { field.name to it } }
+
+    private fun <V : Any> write(field: Field<V>, format: ValueFormat): String? =
+        find(field)?.let { field.kind.write(it, format) }
+
     @Suppress("UNCHECKED_CAST") // Values.set accepts only values of the type of the field.
     private fun <V : Any> find(field: Field<V>): V? {
         require(field in type.fields) { "\"$type\" does not have this field \"$field\"" }

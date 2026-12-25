@@ -1,0 +1,461 @@
+%% ============================================================================
+%% cvdsl-base.sty — the template contract of cv-dsl in LaTeX
+%%
+%% cv-dsl writes only data: objects with named fields. A template is a document
+%% class that loads this package and defines how the data looks and where it
+%% goes. docs/contract.md lists all types and fields. This file belongs to
+%% cv-dsl and is replaced on every run.
+%%
+%% ── Smallest template ───────────────────────────────────────────────────────
+%%
+%%   \ProvidesClass{plain}
+%%   \LoadClass{article}
+%%   \RequirePackage{cvdsl-base}
+%%   \cvdslTemplate{plain}{1}
+%%   \cvdslDocumentLayout{%
+%%     \textbf{\cvdslDocumentField{firstName} \cvdslDocumentField{lastName}}\par
+%%     \cvdslUseContacts{, }{\par}\par
+%%     \cvdslUseRemainingSections}
+%%   \cvdslSectionLayout{*}{%
+%%     \section*{\cvdslSectionField{title}}\cvdslMark\nobreak\cvdslObjects}
+%%   \cvdslObjectLayout{contact}{\cvdslField{text}}
+%%   \cvdslObjectLayout{work}{%
+%%     \textbf{\cvdslField{company}} --- \cvdslField{role}%
+%%     \cvdslIfField{location}{, \cvdslField{location}}{}\cvdslMark
+%%     \par\cvdslField{description}\cvdslMark\par}
+%%   … and a layout for every other object type.
+%%
+%% ── Commands for templates ──────────────────────────────────────────────────
+%%
+%% \cvdslTemplate{name}{version}        Required. The name for error messages and
+%%                                      the contract version the template is made for.
+%%
+%% Layouts
+%% \cvdslDocumentLayout{code}           The whole document.
+%% \cvdslSectionLayout{type}{code}      A section of this type, * for all others.
+%% \cvdslObjectLayout{type}{code}       One object of this type. Also for `contact'.
+%%
+%% Inside the document layout
+%% \cvdslDocumentField{name}            A field of the document.
+%% \cvdslIfDocumentField{name}{yes}{no}
+%% \cvdslUseContacts{between}{rows}     All contacts, with this code between two
+%%                                      contacts and between two rows.
+%% \cvdslIfContacts{yes}{no}
+%% \cvdslUseSection{id}                 One section. Nothing if the CV has no such section.
+%% \cvdslUseRemainingSections[ids]      All sections that are not placed yet, except
+%%                                      those in the optional list (placed later).
+%% \cvdslOmitSection{id}                Leaves a section out on purpose. Without it,
+%%                                      a section that is not placed is an error.
+%%
+%% Inside a section layout
+%% \cvdslSectionField{name}             A field of the section.
+%% \cvdslIfSectionField{name}{yes}{no}
+%% \cvdslObjects                        All objects, one after another. It works
+%%                                      inside tables if the object layouts end the rows.
+%% \cvdslIfObjects{yes}{no}
+%%
+%% Inside an object layout
+%% \cvdslField{name}                    A field of the object, empty if it is missing.
+%% \cvdslIfField{name}{yes}{no}
+%% \cvdslFieldItems{name}{\command}{separator}
+%%                                      A list field: \command{item} for each item. The
+%%                                      command can be empty. An item of `contacts' is
+%%                                      the layout of the contact. \cvdslField separates
+%%                                      texts by commas and contacts not at all.
+%% \cvdslGetField{name}{\macro}         Stores a field in \macro.
+%% \cvdslMark                           Records the page for pageFit and maxPages. Put it
+%%                                      at the start and at the end of an object that can
+%%                                      be split, and once after a section title (followed
+%%                                      by \nobreak). It does not change the spacing. Do
+%%                                      not start a [t] minipage with it: that moves the
+%%                                      baseline.
+%%
+%% Settings of the PDF: fontSize (for example 9.5pt), photoSize, hyphenation
+%% \cvdslSetting{name}
+%% \cvdslIfSetting{name}{yes}{no}
+%% \cvdslOnSettings{code}               Code that runs in the preamble when the
+%%                                      settings are known.
+%%
+%% Look of the parts of a text; change them with \RenewDocumentCommand
+%% \cvdslLink{url}{text}
+%% \cvdslColored{color}{text}           Colors: basecolor, accentcolor, darkGrey.
+%% \cvdslCodeHost{icon}{name}           The code host after the name of a repository.
+%% \cvdslIcon{name}                     Icon of a contact kind or a code host.
+%% \cvdslSetIcon{name}{\faIcon}         Changes or adds such an icon.
+%%
+%% Fields and settings that a template does not use are ignored, so a new field
+%% never breaks an existing template. In a layout, write ## instead of #.
+%% ============================================================================
+
+\NeedsTeXFormat{LaTeX2e}[2020/10/01]
+\ProvidesPackage{cvdsl-base}[2026/12/25 Template contract of cv-dsl]
+
+\RequirePackage{xcolor}
+\RequirePackage{fontawesome5}
+\RequirePackage{hyperref}
+
+\ExplSyntaxOn
+
+%% ─── State ──────────────────────────────────────────────────────────────────
+%% Everything is stored globally: an object can span several table cells, and
+%% each cell is a group. For the same reason no code runs after the layout of an
+%% object, because it would start a new row after the last one.
+
+\int_const:Nn \c__cvdsl_contract_int { 1 }
+
+\tl_new:N   \g__cvdsl_template_tl
+\prop_new:N \g__cvdsl_settings_prop
+\prop_new:N \g__cvdsl_document_prop
+\prop_new:N \g__cvdsl_section_prop
+\prop_new:N \g__cvdsl_object_prop
+\prop_new:N \g__cvdsl_contact_prop
+\tl_new:N   \g__cvdsl_contacts_tl
+\tl_new:N   \g__cvdsl_objects_tl
+\seq_new:N  \g__cvdsl_sections_seq
+\seq_new:N  \g__cvdsl_placed_seq
+\seq_new:N  \l__cvdsl_later_seq
+\tl_new:N   \l__cvdsl_type_tl
+
+% Page-mark key of the current element.
+\tl_new:N   \g__cvdsl_key_tl
+% The object that \cvdslField reads: a contact can be a part of another object.
+\tl_new:N   \g__cvdsl_current_tl
+\tl_gset:Nn \g__cvdsl_current_tl { object }
+% How the items of a list are written.
+\tl_new:N   \g__cvdsl_item_command_tl
+\tl_new:N   \g__cvdsl_item_separator_tl
+\tl_gset:Nn \g__cvdsl_item_separator_tl { ,~ }
+\tl_new:N   \g__cvdsl_contact_separator_tl
+
+\cs_new_protected:Npn \__cvdsl_error:nn #1#2 { \PackageError { cvdsl-base } {#1} {#2} }
+
+%% ─── Data written by cv-dsl ─────────────────────────────────────────────────
+
+% \cvdslContract{version} — the contract version of the generated document.
+\NewDocumentCommand \cvdslContract { m }
+  {
+    \int_compare:nNnF {#1} = \c__cvdsl_contract_int
+      {
+        \__cvdsl_error:nn
+          {
+            The~document~uses~version~#1~of~the~template~contract,~but~cvdsl-base.sty~
+            has~version~\int_use:N \c__cvdsl_contract_int
+          }
+          { Generate~all~files~with~the~same~version~of~cv-dsl. }
+      }
+    \tl_if_empty:NT \g__cvdsl_template_tl
+      {
+        \__cvdsl_error:nn { The~document~class~is~not~a~cv-dsl~template }
+          { Add~\token_to_str:N \cvdslTemplate {<name>}{<contract~version>}~to~the~class. }
+      }
+  }
+
+\NewDocumentCommand \cvdslSettings { +m }
+  {
+    \prop_gset_from_keyval:Nn \g__cvdsl_settings_prop {#1}
+    \__cvdsl_on_settings:
+    \str_if_eq:eeT { \prop_item:Nn \g__cvdsl_settings_prop { hyphenation } } { false }
+      {
+        % Justified lines may stretch instead, because words must stay whole.
+        \hyphenpenalty = 10000 \scan_stop:
+        \exhyphenpenalty = 10000 \scan_stop:
+        \emergencystretch = 3em \scan_stop:
+      }
+  }
+
+\NewDocumentCommand \cvdslDocument { +m } { \prop_gset_from_keyval:Nn \g__cvdsl_document_prop {#1} }
+
+% \cvdslContacts{{row}{row}} — each row has one group of fields per contact.
+\NewDocumentCommand \cvdslContacts { +m } { \tl_gset:Nn \g__cvdsl_contacts_tl {#1} }
+
+% \cvdslSections{ids} — ids are compared as strings.
+\NewDocumentCommand \cvdslSections { m }
+  { \exp_args:NNe \seq_gset_from_clist:Nn \g__cvdsl_sections_seq { \tl_to_str:n {#1} } }
+
+% \cvdslSection{id}{fields}{objects}
+\NewDocumentCommand \cvdslSection { m +m +m }
+  {
+    \prop_gset_from_keyval:Nn \g__cvdsl_section_prop {#2}
+    \tl_gset:Nn \g__cvdsl_objects_tl {#3}
+    \tl_gset:Nn \g__cvdsl_key_tl {#1}
+    \group_begin:
+    \tl_set:Ne \l__cvdsl_type_tl { \prop_item:Nn \g__cvdsl_section_prop { type } }
+    \cs_if_exist:cF { __cvdsl_section_ \l__cvdsl_type_tl : } { \__cvdsl_default_section: }
+    \use:c { __cvdsl_section_ \l__cvdsl_type_tl : }
+    \group_end:
+    \tl_gclear:N \g__cvdsl_key_tl
+  }
+
+\cs_new_protected:Npn \__cvdsl_default_section:
+  {
+    \cs_if_exist:cTF { __cvdsl_section_*: }
+      { \tl_set:Nn \l__cvdsl_type_tl { * } }
+      { \__cvdsl_missing_layout:nV { section } \l__cvdsl_type_tl }
+  }
+
+% \cvdslObject{key}{type}{fields}
+\NewDocumentCommand \cvdslObject { m m +m }
+  {
+    \tl_gset:Nn \g__cvdsl_key_tl {#1}
+    \prop_gset_from_keyval:Nn \g__cvdsl_object_prop {#3}
+    \__cvdsl_object_layout:n {#2}
+  }
+
+\cs_new_protected:Npn \__cvdsl_object_layout:n #1
+  {
+    \cs_if_exist:cF { __cvdsl_object_ #1 : } { \__cvdsl_missing_layout:nn { object } {#1} }
+    \use:c { __cvdsl_object_ #1 : }
+  }
+
+% Reports a type once and continues with an empty layout.
+\cs_new_protected:Npn \__cvdsl_missing_layout:nn #1#2
+  {
+    \cs_gset_protected:cpn { __cvdsl_ #1 _ #2 : } { }
+    \__cvdsl_error:nn { Template~"\g__cvdsl_template_tl"~has~no~layout~for~"#2" }
+      {
+        Add~\str_if_eq:nnTF {#1} { object }
+          { \token_to_str:N \cvdslObjectLayout } { \token_to_str:N \cvdslSectionLayout }
+        {#2}{...}~to~the~template.
+      }
+  }
+\cs_generate_variant:Nn \__cvdsl_missing_layout:nn { nV }
+
+%% ─── Lists ──────────────────────────────────────────────────────────────────
+
+% {items}{separator}\function — \function{item} for each item.
+\cs_new_protected:Npn \__cvdsl_map:nnN #1#2#3
+  {
+    \tl_if_blank:nF {#1}
+      {
+        \exp_args:Ne #3 { \tl_head:n {#1} }
+        \exp_args:Ne \tl_map_inline:nn { \tl_tail:n {#1} } { #2 #3 {##1} }
+      }
+  }
+\cs_generate_variant:Nn \__cvdsl_map:nnN { V, nV }
+
+% \cvdslItems{{item}{item}} — a list of plain texts.
+\NewDocumentCommand \cvdslItems { +m }
+  { \__cvdsl_map:nVN {#1} \g__cvdsl_item_separator_tl \__cvdsl_item:n }
+
+\cs_new_protected:Npn \__cvdsl_item:n #1 { \tl_use:N \g__cvdsl_item_command_tl {#1} }
+
+% \cvdslContactList{{fields}{fields}} — contacts that belong to an object.
+\NewDocumentCommand \cvdslContactList { +m }
+  { \__cvdsl_map:nVN {#1} \g__cvdsl_contact_separator_tl \__cvdsl_contact:n }
+
+\cs_new_protected:Npn \__cvdsl_contact:n #1
+  {
+    \prop_gset_from_keyval:Nn \g__cvdsl_contact_prop {#1}
+    \tl_gset:Nn \g__cvdsl_current_tl { contact }
+    \__cvdsl_item:n { \__cvdsl_object_layout:n { contact } }
+    \tl_gset:Nn \g__cvdsl_current_tl { object }
+  }
+
+\NewDocumentCommand \cvdslFieldItems { m +m +m }
+  {
+    \tl_gset:Nn \g__cvdsl_item_command_tl {#2}
+    \tl_gset:Nn \g__cvdsl_item_separator_tl {#3}
+    \tl_gset:Nn \g__cvdsl_contact_separator_tl {#3}
+    \cvdslField {#1}
+    \tl_gclear:N \g__cvdsl_item_command_tl
+    \tl_gset:Nn \g__cvdsl_item_separator_tl { ,~ }
+    \tl_gclear:N \g__cvdsl_contact_separator_tl
+  }
+
+\NewDocumentCommand \cvdslUseContacts { +m +m }
+  {
+    \tl_gset:Nn \g__cvdsl_contact_separator_tl {#1}
+    \__cvdsl_map:VnN \g__cvdsl_contacts_tl {#2} \cvdslContactList
+    \tl_gclear:N \g__cvdsl_contact_separator_tl
+  }
+
+%% ─── Values ─────────────────────────────────────────────────────────────────
+%% All of these expand to the value, so they work in section titles, bookmarks
+%% and lengths.
+
+\cs_new:Npn \__cvdsl_value:Nn #1#2
+  { \exp_after:wN \use:n \tex_expanded:D { { \prop_item:Nn #1 {#2} } } }
+\cs_generate_variant:Nn \__cvdsl_value:Nn { c }
+
+\cs_new:Npn \__cvdsl_if_value:NnTF #1#2
+  { \exp_args:Ne \tl_if_blank:nTF { \prop_item:Nn #1 {#2} } { \use_ii:nn } { \use_i:nn } }
+\cs_generate_variant:Nn \__cvdsl_if_value:NnTF { c }
+
+\NewExpandableDocumentCommand \cvdslField { m }
+  { \__cvdsl_value:cn { g__cvdsl_ \g__cvdsl_current_tl _prop } {#1} }
+\NewExpandableDocumentCommand \cvdslIfField { m }
+  { \__cvdsl_if_value:cnTF { g__cvdsl_ \g__cvdsl_current_tl _prop } {#1} }
+\NewDocumentCommand \cvdslGetField { m m }
+  { \prop_get:cnNF { g__cvdsl_ \g__cvdsl_current_tl _prop } {#1} #2 { \tl_clear:N #2 } }
+
+\NewExpandableDocumentCommand \cvdslSectionField { m } { \__cvdsl_value:Nn \g__cvdsl_section_prop {#1} }
+\NewExpandableDocumentCommand \cvdslIfSectionField { m } { \__cvdsl_if_value:NnTF \g__cvdsl_section_prop {#1} }
+
+\NewExpandableDocumentCommand \cvdslDocumentField { m } { \__cvdsl_value:Nn \g__cvdsl_document_prop {#1} }
+\NewExpandableDocumentCommand \cvdslIfDocumentField { m } { \__cvdsl_if_value:NnTF \g__cvdsl_document_prop {#1} }
+
+\NewExpandableDocumentCommand \cvdslSetting { m } { \__cvdsl_value:Nn \g__cvdsl_settings_prop {#1} }
+\NewExpandableDocumentCommand \cvdslIfSetting { m } { \__cvdsl_if_value:NnTF \g__cvdsl_settings_prop {#1} }
+
+\cs_new:Npn \cvdslObjects { \g__cvdsl_objects_tl }
+\cs_new:Npn \cvdslIfObjects { \tl_if_blank:VTF \g__cvdsl_objects_tl { \use_ii:nn } { \use_i:nn } }
+\cs_new:Npn \cvdslIfContacts { \tl_if_blank:VTF \g__cvdsl_contacts_tl { \use_ii:nn } { \use_i:nn } }
+
+%% ─── Layouts ────────────────────────────────────────────────────────────────
+
+\NewDocumentCommand \cvdslTemplate { m m }
+  {
+    \tl_gset:Nn \g__cvdsl_template_tl {#1}
+    \int_compare:nNnF {#2} = \c__cvdsl_contract_int
+      {
+        \__cvdsl_error:nn
+          {
+            Template~"#1"~is~made~for~version~#2~of~the~template~contract,~but~this~
+            version~of~cv-dsl~uses~version~\int_use:N \c__cvdsl_contract_int
+          }
+          { See~docs/upgrading.md~of~cv-dsl~for~the~changes~between~the~versions. }
+      }
+  }
+
+\NewDocumentCommand \cvdslDocumentLayout { +m } { \cs_gset_protected:Npn \__cvdsl_document: {#1} }
+\NewDocumentCommand \cvdslSectionLayout { m +m } { \cs_gset_protected:cpn { __cvdsl_section_ #1 : } {#2} }
+\NewDocumentCommand \cvdslObjectLayout { m +m } { \cs_gset_protected:cpn { __cvdsl_object_ #1 : } {#2} }
+\NewDocumentCommand \cvdslOnSettings { +m } { \cs_gset_protected:Npn \__cvdsl_on_settings: {#1} }
+\cs_new_protected:Npn \__cvdsl_on_settings: { }
+
+\cs_new_protected:Npn \__cvdsl_document:
+  {
+    \__cvdsl_error:nn { Template~"\g__cvdsl_template_tl"~has~no~document~layout }
+      { Add~\token_to_str:N \cvdslDocumentLayout{...}~to~the~template. }
+  }
+
+%% ─── Document ───────────────────────────────────────────────────────────────
+
+% \cvdslRender — the document layout, then the check that nothing got lost.
+\NewDocumentCommand \cvdslRender { }
+  {
+    \__cvdsl_document:
+    \seq_map_inline:Nn \g__cvdsl_sections_seq
+      {
+        \seq_if_in:NnF \g__cvdsl_placed_seq {##1}
+          {
+            \__cvdsl_error:nn { Template~"\g__cvdsl_template_tl"~does~not~show~the~section~"##1" }
+              {
+                Place~it~with~\token_to_str:N \cvdslUseSection{##1}~or~
+                \token_to_str:N \cvdslUseRemainingSections,~or~leave~it~out~on~
+                purpose~with~\token_to_str:N \cvdslOmitSection{##1}.
+              }
+          }
+      }
+  }
+
+\NewDocumentCommand \cvdslUseSection { m } { \exp_args:Ne \__cvdsl_use_section:n { \tl_to_str:n {#1} } }
+\NewDocumentCommand \cvdslOmitSection { m }
+  { \exp_args:NNe \seq_gput_right:Nn \g__cvdsl_placed_seq { \tl_to_str:n {#1} } }
+
+\cs_new_protected:Npn \__cvdsl_use_section:n #1
+  {
+    \seq_if_in:NnT \g__cvdsl_sections_seq {#1}
+      {
+        \seq_gput_right:Nn \g__cvdsl_placed_seq {#1}
+        \__cvdsl_input_section:n {#1}
+      }
+  }
+
+\cs_new_protected:Npn \__cvdsl_input_section:n #1 { \input { sections/#1 } }
+
+% tabularx typesets its content several times to find the widths, and disables
+% \write until the last time. Sections that are shown before that still remain.
+\cs_new_protected:Npn \__cvdsl_use_remaining_section:n #1
+  {
+    \cs_if_eq:NNTF \write \__cvdsl_write:w
+      { \__cvdsl_use_section:n {#1} } { \__cvdsl_input_section:n {#1} }
+  }
+\AtBeginDocument { \cs_new_eq:NN \__cvdsl_write:w \write }
+
+\NewDocumentCommand \cvdslUseRemainingSections { O{} }
+  {
+    \exp_args:NNe \seq_set_from_clist:Nn \l__cvdsl_later_seq { \tl_to_str:n {#1} }
+    \seq_map_inline:Nn \g__cvdsl_sections_seq
+      {
+        \seq_if_in:NnF \g__cvdsl_placed_seq {##1}
+          { \seq_if_in:NnF \l__cvdsl_later_seq {##1} { \__cvdsl_use_remaining_section:n {##1} } }
+      }
+  }
+
+%% ─── Page marks ─────────────────────────────────────────────────────────────
+%% \cvdslMark writes "mark <key> <page>" to <jobname>.pagemarks when the page is
+%% shipped out, so the page number is final. The file ends with "pages <total>".
+%% Pages are counted physically, whatever numbers the template prints.
+
+\newwrite \cvdsl@pagemarks
+\AtBeginDocument { \immediate \openout \cvdsl@pagemarks = \jobname .pagemarks \scan_stop: }
+\AtEndDocument
+  {
+    \clearpage
+    \immediate \write \cvdsl@pagemarks { pages~\the \ReadonlyShipoutCounter }
+    \immediate \closeout \cvdsl@pagemarks
+  }
+
+% The key is expanded now, because \write runs when the page is shipped out.
+\NewDocumentCommand \cvdslMark { }
+  {
+    \tl_if_empty:NF \g__cvdsl_key_tl
+      {
+        \use:e
+          {
+            \__cvdsl_before_skip:n
+              {
+                \exp_not:n { \write \cvdsl@pagemarks }
+                  { mark~\g__cvdsl_key_tl \c_space_tl \exp_not:n { \the \ReadonlyShipoutCounter } }
+              }
+          }
+      }
+  }
+
+% Puts #1 before the space at the end of the current list instead of behind it.
+% Otherwise TeX would not remove this space at the end of a line or a box. The
+% current page is the only list that cannot be changed.
+\skip_new:N \l__cvdsl_skip
+\int_const:Nn \c__cvdsl_glue_node_int { 11 }
+\cs_new_protected:Npn \__cvdsl_before_skip:n #1
+  {
+    \bool_lazy_or:nnTF
+      { ! \int_compare_p:nNn \tex_lastnodetype:D = \c__cvdsl_glue_node_int }
+      { \bool_lazy_and_p:nn { \mode_if_vertical_p: } { ! \mode_if_inner_p: } }
+      {#1}
+      {
+        \skip_set_eq:NN \l__cvdsl_skip \tex_lastskip:D
+        \tex_unskip:D
+        #1
+        \mode_if_vertical:TF { \skip_vertical:N } { \skip_horizontal:N } \l__cvdsl_skip
+      }
+  }
+
+%% ─── Parts of a text ────────────────────────────────────────────────────────
+
+\NewDocumentCommand \cvdslLink { m +m } { \href {#1} {#2} }
+\NewDocumentCommand \cvdslColored { m +m } { \textcolor {#1} {#2} }
+\NewDocumentCommand \cvdslCodeHost { m m } { \c_space_tl \textbar {}~#2 \enspace \cvdslIcon {#1} }
+
+\NewDocumentCommand \cvdslIcon { m } { \cs_if_exist_use:c { __cvdsl_icon_ #1 : } }
+\NewDocumentCommand \cvdslSetIcon { m m } { \cs_gset_protected:cpn { __cvdsl_icon_ #1 : } {#2} }
+
+\ExplSyntaxOff
+
+\cvdslSetIcon{phone}{\faMobile}
+\cvdslSetIcon{telegram}{\faPaperPlane}
+\cvdslSetIcon{email}{\faAt}
+\cvdslSetIcon{linkedin}{\faLinkedin}
+\cvdslSetIcon{leetcode}{\faLink}
+\cvdslSetIcon{address}{\faMapMarked}
+\cvdslSetIcon{github}{\faGithub}
+\cvdslSetIcon{gitlab}{\faGitlab}
+\cvdslSetIcon{bitbucket}{\faBitbucket}
+
+% The colors that a text can use, unless the template defines them.
+\AtBeginDocument{%
+  \providecolor{basecolor}{HTML}{000066}%
+  \providecolor{accentcolor}{HTML}{1A1A75}%
+  \providecolor{darkGrey}{HTML}{989898}%
+}

@@ -1,41 +1,64 @@
 package cv.render.latex
 
+import cv.contract.ContractObject
+import cv.contract.ContractSection
+import cv.contract.CvContract
+import cv.contract.CvDocument
+import cv.contract.SectionType
+import cv.layout.LayoutKeys
 import cv.model.Cv
 import java.math.BigDecimal
 
-/** Renders the root LaTeX document around the independently rendered section files. */
-internal fun Cv.renderLatexDocument(): String = buildString {
+/**
+ * Writes `cv.tex`: the document class, which is the template, and the data
+ * outside the sections. It contains no layout.
+ *
+ * @param settings Print settings from [latexSettings].
+ */
+internal fun CvDocument.renderLatexDocument(settings: List<Pair<String, String>>): String = buildString {
     appendLine("""\documentclass[localFont,alternative]{cvdsl}""")
-    pdf.fontSize?.let { appendLine("""\cvfontsize{${it.toLatexPoints()}pt}""") }
-    if (!hyphenation) {
-        // Forbid hyphenation document-wide; emergencystretch lets justified
-        // lines breathe instead of overflowing once words must stay whole.
-        appendLine("""\hyphenpenalty=10000""")
-        appendLine("""\exhyphenpenalty=10000""")
-        appendLine("""\emergencystretch=3em""")
-    }
-    appendLine("""\name{${latexEscape(firstName.uppercase())}}{${latexEscape(lastName.uppercase())}}""")
-    appendLine("""\tagline{${latexEscape(tagline)}}""")
-    appendLine()
-    appendLine("""\socialinfo{""")
-    append(social.joinToString(" \\\\\n") { row ->
-        "    " + row.joinToString(" ") { LatexRendererBundle.socialRenderer.render(it, LatexRenderContext.header) }
-    })
-    appendLine()
-    appendLine("""}""")
-    appendLine()
-    photo?.let {
-        appendLine("""\photo{${it.size}}{${it.file}}""")
-        appendLine()
-    }
+    appendLine("""\usepackage{cvdsl-base}""")
+    appendLine("""\cvdslContract{${CvContract.VERSION}}""")
+    appendCommand("cvdslSettings", settings.latexFields())
+    appendCommand("cvdslDocument", fields.latexFields())
+    if (contacts.isNotEmpty()) appendCommand("cvdslContacts", contacts.joinToString("\n", transform = ::contactRow))
+    appendLine("""\cvdslSections{${sections.joinToString(",") { it.fields[SectionType.id] }}}""")
     appendLine("""\begin{document}""")
-    appendLine("""    \makecvheader""")
-    appendLine("""    \makecvfooter{}{\textsc{${latexEscape(footerText)}}}{\thepage}""")
-    appendLine()
-    for (section in sections) {
-        appendLine("""    \input{sections/${section.id}}""")
-    }
+    appendLine("""\cvdslRender""")
     appendLine("""\end{document}""")
+}
+
+/** Settings of the PDF that are not part of the contract, because only some templates can use them. */
+internal fun Cv.latexSettings(): List<Pair<String, String>> = listOfNotNull(
+    pdf.fontSize?.let { "fontSize" to "${it.toLatexPoints()}pt" },
+    photo?.let { "photoSize" to it.size },
+    if (hyphenation) null else "hyphenation" to "false",
+)
+
+/** Writes the file of one section. The keys of its objects match the [cv.layout.LayoutManifest]. */
+internal fun ContractSection.renderLatexSection(): String {
+    val id = fields[SectionType.id]
+    return buildString {
+        appendLine("""\cvdslSection{$id}{""")
+        appendLine(fields.latexFields().indented())
+        appendLine("}{%")
+        objects.forEachIndexed { index, element ->
+            // The comments keep line ends between objects from becoming spaces.
+            appendLine("""\cvdslObject{${LayoutKeys.entry(id, index)}}{${element.type}}{""".indented())
+            appendLine(element.latexFields().indented().indented())
+            appendLine("}%".indented())
+        }
+        appendLine("}")
+    }
+}
+
+private fun contactRow(row: List<ContractObject>): String =
+    "{\n${row.joinToString("\n") { "{ ${it.inlineLatexFields()} }" }.indented()}\n}"
+
+private fun StringBuilder.appendCommand(name: String, content: String) {
+    appendLine("""\$name{""")
+    if (content.isNotEmpty()) appendLine(content.indented())
+    appendLine("}")
 }
 
 /** Formats a point size without a redundant fraction: `9.0` → `9`, `9.5` → `9.5`. */

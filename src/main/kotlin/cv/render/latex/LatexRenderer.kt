@@ -1,21 +1,25 @@
 package cv.render.latex
 
+import cv.contract.SectionType
+import cv.contract.toDocument
 import cv.layout.LayoutManifest
 import cv.model.Cv
 import cv.model.RenderTarget
 import cv.model.visibleTo
 import cv.render.CvRenderer
-import cv.render.renderWith
 import cv.render.validateForRendering
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.writeText
 
 /**
  * Generates a compilable LaTeX source tree.
  *
- * The output contains `cv.tex`, one file per section, the `cvdsl` document
- * class and local fonts, and the PDF layout manifest ([LayoutManifest.FILE_NAME])
- * the PDF build verifies the compiled page layout against.
+ * `cv.tex` and one file per section contain the data of the CV as objects of
+ * the [cv.contract.CvContract]. `cvdsl-base.sty` defines the commands for them,
+ * and the template `cvdsl.cls` decides how they look. The tree also contains
+ * the fonts and the PDF layout manifest ([LayoutManifest.FILE_NAME]) the PDF
+ * build verifies the compiled page layout against.
  * [cv.generation.CvApplication] copies content-owned assets such as the
  * profile photo into the tree.
  */
@@ -26,13 +30,13 @@ object LatexRenderer : CvRenderer {
         val visible = cv.visibleTo(RenderTarget.PDF)
         visible.validateForRendering()
         val layout = LayoutManifest.of(visible).apply { validate() }
-        Files.createDirectories(outDir.resolve("sections"))
+        val document = cv.toDocument(RenderTarget.PDF)
+        val sections = Files.createDirectories(outDir.resolve("sections"))
         LatexTemplate.extractTo(outDir)
-        outDir.resolve("cv.tex").toFile().writeText(visible.renderLatexDocument())
-        outDir.resolve(LayoutManifest.FILE_NAME).toFile().writeText(layout.render())
-        for (section in visible.sections) {
-            outDir.resolve("sections/${section.id}.tex").toFile()
-                .writeText(section.renderWith(LatexRendererBundle, LatexRenderContext(section.id)))
+        outDir.resolve("cv.tex").writeText(document.renderLatexDocument(cv.latexSettings()))
+        outDir.resolve(LayoutManifest.FILE_NAME).writeText(layout.render())
+        for (section in document.sections) {
+            sections.resolve("${section.fields[SectionType.id]}.tex").writeText(section.renderLatexSection())
         }
     }
 }

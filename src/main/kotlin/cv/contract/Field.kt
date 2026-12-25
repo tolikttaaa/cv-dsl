@@ -25,12 +25,17 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
     /** The form in which templates get [value]. */
     internal open fun normalize(value: V): V = value
 
+    /** Writes [value] in one output format. */
+    internal abstract fun write(value: V, format: ValueFormat): String
+
     /** An empty value is the same as no value. */
     internal abstract fun isEmpty(value: V): Boolean
 
     /** Plain text. */
     data object Text : FieldKind<String>("text", "Plain text on one line, escaped for the output format.") {
         override fun normalize(value: String) = value.replace(whitespace, " ").trim()
+
+        override fun write(value: String, format: ValueFormat) = format.text(value)
 
         override fun isEmpty(value: String) = value.isBlank()
     }
@@ -40,11 +45,15 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         "rich text",
         "One run of text with links and styles such as bold.",
     ) {
+        override fun write(value: RichText, format: ValueFormat) = format.styledText(value)
+
         override fun isEmpty(value: RichText) = value.inlines.all { it.isBlank() }
     }
 
     /** Paragraphs and bullet lists. */
     data object Blocks : FieldKind<Description>("blocks", "Paragraphs and bullet lists of rich text.") {
+        override fun write(value: Description, format: ValueFormat) = format.blocks(value)
+
         override fun isEmpty(value: Description) = value.blocks.all { block ->
             when (block) {
                 is Paragraph -> StyledText.isEmpty(block.text)
@@ -62,6 +71,8 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         override fun normalize(value: Organization) =
             value.copy(name = Text.normalize(value.name), url = value.url?.takeUnless(Url::isEmpty))
 
+        override fun write(value: Organization, format: ValueFormat) = format.organization(value)
+
         override fun isEmpty(value: Organization) = value.name.isBlank()
     }
 
@@ -69,21 +80,29 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
     data object TextList : FieldKind<List<String>>("list", "Several plain texts, in order. None of them is empty.") {
         override fun normalize(value: List<String>) = value.map(Text::normalize).filterNot(Text::isEmpty)
 
+        override fun write(value: List<String>, format: ValueFormat) = format.textList(value)
+
         override fun isEmpty(value: List<String>) = value.all(Text::isEmpty)
     }
 
     /** Several objects of the type [ContactType]. */
     data object ContactList : FieldKind<List<ContractObject>>("contacts", "Several `contact` objects, in order.") {
+        override fun write(value: List<ContractObject>, format: ValueFormat) = format.contacts(value)
+
         override fun isEmpty(value: List<ContractObject>) = value.isEmpty()
     }
 
     /** Address of a link. */
     data object Url : FieldKind<String>("URL", "Address of a link, not meant to be shown.") {
+        override fun write(value: String, format: ValueFormat) = format.url(value)
+
         override fun isEmpty(value: String) = value.isBlank()
     }
 
     /** Path of an image. */
     data object File : FieldKind<String>("file", "Path of a file, relative to the generated document.") {
+        override fun write(value: String, format: ValueFormat) = format.file(value)
+
         override fun isEmpty(value: String) = value.isBlank()
     }
 
@@ -92,6 +111,8 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         "icon",
         "Font Awesome icon, named like its LaTeX command, for example `faCode`.",
     ) {
+        override fun write(value: String, format: ValueFormat) = format.icon(value)
+
         override fun isEmpty(value: String) = value.isBlank()
     }
 }

@@ -3,11 +3,9 @@ package cv.contract
 import cv.contract.check.ContractCheck
 import cv.contract.check.ContractSamples
 import cv.render.CvRenderer
-import cv.render.latex.LatexRenderer
 import cv.render.markdown.MarkdownLayouts
 import cv.render.markdown.MarkdownRenderer
 import cv.render.web.WebRenderer
-import cv.testing.compilePdf
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.readText
@@ -27,21 +25,11 @@ class ContractCheckTest {
         assertEquals(emptyList(), problems(layouts.template, layouts.types, MarkdownRenderer))
     }
 
-    // LaTeX and HTML still read the model instead of the contract. Until they
-    // have layouts of their own, only their output is checked.
+    // HTML still reads the model instead of the contract. Until it has layouts of
+    // its own, only its output is checked. LatexContractTest checks LaTeX.
     @Test
-    fun `the web page and the LaTeX sources can show the samples`() {
+    fun `the web page can show the samples`() {
         assertEquals(emptyList(), problems("web", CvContract.objectTypes.toSet(), WebRenderer))
-        assertEquals(emptyList(), problems("latex", CvContract.objectTypes.toSet(), LatexRenderer))
-    }
-
-    @Test
-    fun `the PDF can show the complete sample`() {
-        val pdf = ContractSamples.complete.compilePdf(directory)
-
-        pdf.assertContains("Mathematician", "Charles Babbage", "charles@example.com", "+44 20 0000 0001")
-        pdf.assertContains("t.me/charles_babbage", "linkedin.com/in/charles-babbage", "leetcode.com/u/charles")
-        pdf.assertContains("github.com/charles")
     }
 
     @Test
@@ -65,11 +53,6 @@ class ContractCheckTest {
             "[charles@example.com](mailto:charles@example.com) · +44 20 0000 0001 · " +
                 "[t.me/charles\\_babbage](https://t.me/charles_babbage)",
         )
-    }
-
-    @Test
-    fun `the PDF can show the minimal sample`() {
-        ContractSamples.minimal.compilePdf(directory).assertContains("Mathematician", "Charles Babbage")
     }
 
     @Test

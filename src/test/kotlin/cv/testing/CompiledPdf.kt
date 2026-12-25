@@ -58,9 +58,13 @@ internal class CompiledPdf(path: Path) {
     private fun String.squeeze(): String = filterNot(Char::isWhitespace).lowercase()
 }
 
-/** Renders this CV into [directory] and compiles it once. A photo is replaced by a blank image. */
-internal fun Cv.compilePdf(directory: Path): CompiledPdf {
+/**
+ * Renders this CV into [directory] and compiles it once with [template], or with
+ * the built-in template. A photo is replaced by a blank image.
+ */
+internal fun Cv.compilePdf(directory: Path, template: TestTemplate? = null): CompiledPdf {
     LatexRenderer.render(this, directory)
+    template?.applyTo(directory)
     photo?.let {
         val image = BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB)
         ImageIO.write(image, "png", directory.resolve(it.file).toFile())

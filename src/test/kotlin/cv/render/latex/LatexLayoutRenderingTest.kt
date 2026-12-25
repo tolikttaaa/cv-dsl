@@ -1,6 +1,8 @@
 package cv.render.latex
 
+import cv.dsl.CvBuilder
 import cv.layout.LayoutManifest
+import cv.model.Cv
 import cv.model.Organization
 import cv.model.PageFit
 import cv.model.RenderScope
@@ -21,30 +23,31 @@ class LatexLayoutRenderingTest {
     lateinit var output: Path
 
     @Test
-    fun `sets the base font size only when configured`() {
-        assertFalse(render(sampleCv).resolve("cv.tex").readText().contains("\\cvfontsize"))
+    fun `passes the print settings that are configured`() {
+        assertEquals(listOf("photoSize = {2.2cm},", "hyphenation = {false},"), settings(sampleCv))
 
-        val document = render(namedCv { pdf { fontSize = 9.5 }; summary("S", "faUser") { paragraph("t") } }, "half")
-            .resolve("cv.tex").readText()
-        assertTrue(document.startsWith("\\documentclass[localFont,alternative]{cvdsl}\n\\cvfontsize{9.5pt}\n"))
-        val whole = render(namedCv { pdf { fontSize = 9.0 }; summary("S", "faUser") { paragraph("t") } }, "whole")
-        assertTrue(whole.resolve("cv.tex").readText().contains("\\cvfontsize{9pt}\n"))
+        val text: CvBuilder.() -> Unit = { summary("S", "faUser") { paragraph("t") } }
+        assertEquals(emptyList(), settings(namedCv(text)))
+        assertEquals(listOf("fontSize = {9.5pt},"), settings(namedCv { pdf { fontSize = 9.5 }; text() }))
+        assertEquals(listOf("fontSize = {9pt},"), settings(namedCv { pdf { fontSize = 9.0 }; text() }))
     }
 
     @Test
-    fun `marks every section and entry with its layout key`() {
+    fun `every section and entry has its layout key`() {
         val latex = render(sampleCv)
 
-        val summary = latex.resolve("sections/summary.tex").readText()
-        assertTrue(summary.contains("\\sectionTitle[summary]{Summary}{\\faUser}"))
-        assertTrue(summary.contains("\\summaryText[summary]{"))
-        assertTrue(latex.resolve("sections/experience.tex").readText().contains("\\work[experience/1]\n"))
-        assertTrue(latex.resolve("sections/skills.tex").readText().contains("\\keywordsentry[skills/1]{Technical}"))
-        assertTrue(latex.resolve("sections/projects.tex").readText().contains("\\project[projects/1]\n"))
-        val education = latex.resolve("sections/education.tex").readText()
-        assertTrue(education.contains("\\educationentry[education/1]{1828 – 1835}"))
-        assertTrue(education.contains("\\educationentry[education/2]{1835}"))
-        assertTrue(latex.resolve("sections/references.tex").readText().contains("\\referee[references/1]\n"))
+        val objects = Regex("""\\cvdslObject\{(.+?)}\{(.+?)}""")
+        assertEquals(
+            listOf(
+                "summary/1" to "summary", "experience/1" to "work", "skills/1" to "skill", "projects/1" to "project",
+                "education/1" to "education", "education/2" to "education", "references/1" to "referee",
+            ),
+            sampleCv.sections.flatMap { section ->
+                val source = latex.resolve("sections/${section.id}.tex").readText()
+                assertTrue(source.startsWith("\\cvdslSection{${section.id}}{\n  id = {${section.id}},\n"), source)
+                objects.findAll(source).map { it.groupValues[1] to it.groupValues[2] }
+            },
+        )
         assertEquals(LayoutManifest.of(sampleCv), LayoutManifest.parse(latex.resolve("layout.tsv").readText()))
     }
 
@@ -64,7 +67,7 @@ class LatexLayoutRenderingTest {
         val latex = render(scoped)
 
         val experience = latex.resolve("sections/experience.tex").readText()
-        assertTrue(experience.contains("\\work[experience/1]\n        {Printed}"))
+        assertTrue(experience.contains("\\cvdslObject{experience/1}{work}{\n    role = {Printed},\n"), experience)
         assertFalse(experience.contains("Web only"))
         assertEquals(
             listOf("experience" to PageFit.OnPage(1), "experience/1" to PageFit.SinglePage),
@@ -83,6 +86,10 @@ class LatexLayoutRenderingTest {
         assertFalse(output.resolve("impossible").toFile().exists())
     }
 
-    private fun render(document: cv.model.Cv, name: String = "latex"): Path =
+    private fun settings(document: Cv): List<String> = render(document).resolve("cv.tex").readText()
+        .substringAfter("\\cvdslSettings{\n").substringBefore("}\n\\")
+        .lines().filter { it.isNotEmpty() }.map(String::trim)
+
+    private fun render(document: Cv, name: String = "latex"): Path =
         output.resolve(name).also { LatexRenderer.render(document, it) }
 }
