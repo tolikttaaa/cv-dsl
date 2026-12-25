@@ -92,6 +92,9 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   [Page breaks in long entries](../README.md#page-breaks-in-long-entries).
 - **The LaTeX sources have a new file, `cvdsl-base.lua`.** This matters only if you
   copy single files out of `build/latex`: `cvdsl-base.sty` needs it.
+- **The PDF needs LaTeX from June 2021 or newer.** TeX Live and MacTeX have it since
+  2022. An older version prints a warning, and the check of the page rules can be
+  wrong.
 - **Section titles stay with their first entry in the PDF.** If the first entry
   did not fit on the page, its section title used to stay alone at the end of the
   page. Now both move to the next page, so check the page breaks of your CV.

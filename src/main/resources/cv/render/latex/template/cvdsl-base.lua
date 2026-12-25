@@ -1,10 +1,15 @@
 -- ============================================================================
--- cvdsl-base.lua — page breaks for cvdsl-base.sty
+-- cvdsl-base.lua — page breaks and page marks for cvdsl-base.sty
 --
 -- cvdsl.keep_together(number) prepares a vertical box for the page. Afterwards,
 -- the page can break only at the places of \cvdslAllowPageBreak. A page cannot
 -- break inside a box, so boxes and tables with such a place are replaced by
 -- their lines, which stay at the same position.
+--
+-- cvdsl.mark(number) puts the page mark in a box to the text that it belongs to:
+-- the text of the same section or object before the mark, or if there is none
+-- yet, the paragraph after it. The other functions are for the hooks of TeX that
+-- tell when this paragraph starts.
 -- ============================================================================
 
 cvdsl = cvdsl or {}
@@ -161,4 +166,196 @@ function cvdsl.keep_together(number)
   -- The first node is there only for TeX, see \cvdslKeepTogether.
   local head = node.remove(box.list, box.list)
   box.list = forbid_other_breaks(open_boxes(head))
+end
+
+-- ─── Page marks ─────────────────────────────────────────────────────────────
+-- TeX builds a list of nodes for the page and for each paragraph, box and table
+-- cell that is open. tex.nest has them all, the one of the page at the index 0.
+
+-- The number of the section or object that a node is from. The numbers grow in
+-- the order of the document, so a section has the lowest one of its content.
+local element = luatexbase.registernumber("cvdsl@element")
+-- The nodes of marks that belong to the text after them.
+local moving = luatexbase.new_attribute("cvdsl@moving")
+local PARSKIP = 3
+local VERTICAL = 1
+
+-- Such marks at the end of the page. They cannot be in its list: TeX decides at
+-- once if the page breaks there, and afterwards they cannot move any more.
+local waiting
+
+local function last_visible(head)
+  local last
+  for n in node.traverse(head) do
+    if is_visible(n) then last = n end
+  end
+  return last
+end
+
+local function element_of(n)
+  while is_box(n) do n = last_visible(n.list) end
+  return node.get_attribute(n, element) or 0
+end
+
+-- Is this text from the same section or object as the mark?
+local function has_text_of(text, mark)
+  return text ~= nil and element_of(text) >= element_of(mark)
+end
+
+-- Inserts nodes into a list behind the node n, which can be the head of the list.
+local function insert_behind(list, n, nodes)
+  local last, following = node.tail(nodes), n.next
+  n.next, nodes.prev = nodes, n
+  if following then
+    last.next, following.prev = following, last
+  else
+    list.tail = last
+  end
+end
+
+-- Removes the marks behind the last text of a list that belong to the text after them.
+local function take_moving(list)
+  local n = (last_visible(list.head.next) or list.head).next
+  local first, last
+  while n do
+    local before, following = n.prev, n.next
+    if node.has_attribute(n, moving) then
+      before.next = following
+      if following then following.prev = before else list.tail = before end
+      n.prev, n.next = last, nil
+      if last then last.next = n else first = n end
+      last = n
+    end
+    n = following
+  end
+  return first
+end
+
+local function wait(marks)
+  if waiting then
+    insert_behind({}, node.tail(waiting), marks)
+  else
+    waiting = marks
+  end
+end
+
+-- The last text of the page, and the node behind which a mark for it can stand.
+-- TeX adds new nodes to the list of the page first. From time to time, it moves
+-- them to tex.lists.page_head, where the last node has to stay the last one.
+local function end_of_page(page)
+  local text = last_visible(page.head.next)
+  if text then return text, text end
+  text = last_visible(tex.lists.page_head)
+  return text, text and text.next and text or page.head
+end
+
+-- Not every text is a paragraph: a waiting mark can also belong to a box or a table.
+local function settle(page)
+  if not waiting then return end
+  local text, place = end_of_page(page)
+  if has_text_of(text, waiting) then
+    insert_behind(page, place, waiting)
+    waiting = nil
+  end
+end
+
+function cvdsl.settle_marks()
+  if tex.nest.ptr == 0 then settle(tex.nest.top) end
+end
+
+-- The numbers of the last text that TeX took from the page, and of the last text
+-- on the finished pages.
+local taken, finished = 0, 0
+
+luatexbase.add_to_callback("pre_output_filter", function(head)
+  local text = last_visible(head)
+  if text then taken = element_of(text) end
+  return true
+end, "cvdsl.taken")
+
+function cvdsl.finish_page()
+  finished = taken
+end
+
+local function mark_page(page, mark)
+  settle(page)
+  local text, place = end_of_page(page)
+  if has_text_of(text, mark) then
+    insert_behind(page, place, mark)
+  elseif element_of(mark) <= finished then
+    node.flush_list(mark)
+    tex.sprint(luatexbase.registernumber("catcodetable@atletter"), "\\cvdsl@markfinished")
+  else
+    wait(mark)
+  end
+end
+
+local function mark_list(list, mark)
+  local text = last_visible(list.head.next)
+  local has_text = has_text_of(text, mark)
+  local is_vertical = math.abs(list.mode) == VERTICAL
+  local is_paragraph = list.mode > VERTICAL
+
+  local place = list.tail
+  if has_text and is_vertical then
+    place = text
+  elseif has_text or not is_paragraph then
+    -- TeX removes the space at the end of a line or a box only if nothing follows it.
+    while place ~= list.head and place.id == glue do place = place.prev end
+  end
+  if not has_text and (is_vertical or is_paragraph) then
+    for n in node.traverse(mark) do node.set_attribute(n, moving, 1) end
+  end
+  insert_behind(list, place, mark)
+end
+
+function cvdsl.mark(number)
+  local box = tex.box[number]
+  local mark = box.list
+  box.list = nil
+  if tex.nest.ptr == 0 then
+    mark_page(tex.nest.top, mark)
+  else
+    mark_list(tex.nest.top, mark)
+  end
+end
+
+-- TeX adds \parskip before a paragraph only if something is above it. In a box that
+-- started with a mark, this space would move the baseline of the first line.
+local function remove_first_parskip(list)
+  local first = list.head.next
+  for n in node.traverse(first) do
+    if n.id ~= glue or n.subtype ~= PARSKIP then return end
+  end
+  node.flush_list(first)
+  list.head.next, list.tail = nil, list.head
+end
+
+function cvdsl.start_paragraph()
+  local outer = tex.nest[tex.nest.ptr - 1]
+  local marks
+  if tex.nest.ptr == 1 then
+    settle(outer)
+    marks, waiting = waiting, nil
+  else
+    marks = take_moving(outer)
+    if marks then remove_first_parskip(outer) end
+  end
+  if marks then node.write(marks) end
+end
+
+-- An object can start before the paragraph of the last one ends.
+function cvdsl.end_paragraph()
+  if tex.nest.ptr > 1 then return end
+  local paragraph = tex.nest.top
+  local marks = take_moving(paragraph)
+  if not marks then return end
+  -- TeX removes the space at the end, but could not do so because of the marks.
+  local space = paragraph.tail
+  if space.id == glue then
+    paragraph.tail = space.prev
+    paragraph.tail.next = nil
+    node.free(space)
+  end
+  wait(marks)
 end
