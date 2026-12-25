@@ -1,0 +1,5 @@
+<div class="edu-entry">
+  <div class="edu-years">{{dates}}</div>
+  {{! Free text has only a degree. The place follows a colon. }}
+  <div class="edu-desc">{{degree}}{{#institution}}: <strong>{{.}}</strong>{{#location}}, {{.}}{{/location}}{{/institution}}{{^institution}}{{#location}}: {{.}}{{/location}}{{/institution}}</div>
+</div>

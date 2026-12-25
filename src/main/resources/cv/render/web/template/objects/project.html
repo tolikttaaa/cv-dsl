@@ -1,0 +1,11 @@
+<div class="project-card">
+  <div class="project-header">
+    <h3 class="project-name">{{name}}</h3>
+    <div class="work-dates">{{dates}}</div>
+  </div>
+  <div class="project-sub">{{#company}}<strong>{{company}}</strong>{{/company}}</div>
+  <div class="work-desc">{{description}}</div>
+  {{?tags}}
+  <div class="tags">{{#tags}}<span class="tag">{{.}}</span>{{/tags}}</div>
+  {{/tags}}
+</div>

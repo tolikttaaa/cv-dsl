@@ -48,6 +48,15 @@ class WebPageTest {
     }
 
     @Test
+    fun `linked names of organizations are bold`() = browse {
+        openWithoutJavaScript()
+        for (link in listOf(".work-sub a", ".project-sub a", ".edu-desc a")) {
+            val weight = visible(link).first().getCssValue("font-weight").toInt()
+            assertTrue(weight >= BOLD, "$link: $weight")
+        }
+    }
+
+    @Test
     fun `the address names the section`() = browse {
         open()
         assertShows("summary")
@@ -366,5 +375,6 @@ class WebPageTest {
 
     private companion object {
         const val PARAGRAPHS = 12
+        const val BOLD = 700
     }
 }

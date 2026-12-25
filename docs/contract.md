@@ -18,10 +18,10 @@ object looks and where it goes.
   and names the type. Removing or renaming a field or a type, or making a field
   required, needs a new version.
 
-Markdown and LaTeX work this way. HTML follows, see
-[#27](https://github.com/tolikttaaa/cv-dsl/issues/27). The header of
+[HTML templates](architecture.md#html-templates) describes how a web template uses
+the names. For LaTeX templates, the header of
 [`cvdsl-base.sty`](../src/main/resources/cv/render/latex/template/cvdsl-base.sty)
-describes the commands that a LaTeX template uses.
+lists the commands.
 
 ## Kinds of values
 

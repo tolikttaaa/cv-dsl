@@ -1,0 +1,21 @@
+<h2 class="visually-hidden">{{title}}</h2>
+<div class="summary-header">
+  <div class="summary-header-name">{{document.firstName}} {{document.lastName}}</div>
+  <div class="summary-header-tagline">{{document.tagline}}</div>
+</div>
+<div class="summary-grid">
+  <div class="contact-list">
+    {{#document.contacts}}
+    {{#url}}
+    <a class="contact-item" href="{{url}}" target="_blank" rel="noopener">{{icon:kind}}<span>{{text}}</span></a>
+    {{/url}}
+    {{^url}}
+    <div class="contact-item">{{icon:kind}}<span>{{text}}</span></div>
+    {{/url}}
+    {{/document.contacts}}
+  </div>
+  <div class="summary-box">{{objects}}</div>
+  {{#document.photo}}
+  <img class="summary-photo" src="{{document.photo}}" alt="{{document.firstName}} {{document.lastName}}" onerror="this.style.display='none'">
+  {{/document.photo}}
+</div>

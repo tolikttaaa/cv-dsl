@@ -23,9 +23,11 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   properties of the entry, and `description` is made of them. To replace the
   whole text, use `copy(degree = …, institution = null, location = "")` instead of
   `copy(description = …)`.
-- **Markdown leaves out empty values.** An empty company, role, date or e-mail
-  address no longer leaves a separator or an empty link behind, and empty tags
-  and skills are skipped. Line breaks inside a name or a title become spaces.
+- **Markdown and the web page leave out empty values.** An empty company, role, date
+  or e-mail address no longer leaves a separator or an empty link behind, and empty
+  tags and skills are skipped. Line breaks inside a name or a title become spaces.
+- **The host of a repository is also shown in the education section**, if you use a
+  repository as the institution.
 - **References look different in the PDF.** They have the same left edge and
   spacing as the other sections, the company and the dates share one line, and
   only contacts have icons. The section takes slightly more height than before,
@@ -47,6 +49,8 @@ Changes that can need action when you update cv-dsl. Everything else is in the
     `.sidebar` instead of `#sidebar`. The name is `.app-header h1` instead of
     `#h-name`.
   - Section titles are `h2`. Roles, projects and names of referees are `h3`.
+  - The name of a linked company or school is `<strong><a>…</a></strong>` instead of
+    `<a><strong>…</strong></a>`.
   - The links to the sections are `a` elements. `data-title` and `data-index` are
     gone, and `data-mode` is called `data-view`.
   - The page shows all sections until `app.js` adds the class `js` to the `html`
@@ -55,6 +59,9 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   - The global functions and variables of `app.js` and `pdf-viewer.js` changed. For
     example, `navigate`, `setMode`, `mode` and `pdfDoc` are gone from `window`. To
     open a section, set `location.hash`.
+- **The interface `cv.render.ElementRenderer` is gone.** Nothing accepted your own
+  implementations of it. The web page is now made of HTML files, see
+  [HTML templates](architecture.md#html-templates).
 
 ## 0.5.0
 

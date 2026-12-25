@@ -49,6 +49,9 @@ class HtmlTextTest {
 
     @Test
     fun `escapes values for content and attributes`() {
-        assertEquals("&lt;x a=&quot;1&quot;&gt;&amp;&lt;/x&gt;", h("<x a=\"1\">&</x>"))
+        assertEquals(
+            "&lt;x a=&quot;1&quot; b=&#39;2&#39;&gt;&amp;&lt;/x&gt;",
+            HtmlText.escape("<x a=\"1\" b='2'>&</x>"),
+        )
     }
 }

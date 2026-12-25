@@ -18,7 +18,7 @@ Kotlin DSL → immutable model → objects with named fields → template → ge
 | `cv.contract` | Object types and fields that all templates share, and the objects of one CV | Layout, output formats |
 | `cv.contract.check` | Sample CVs and the check that a template supports the contract | Output formats |
 | `cv.render` | Format contracts, dispatch and validation | Consumer content |
-| `cv.render.web` | Safe HTML and bundled browser assets | LaTeX behavior |
+| `cv.render.web` | The CV as escaped HTML values, the HTML templates and the built-in one with its browser assets | LaTeX behavior, layout in Kotlin |
 | `cv.render.latex` | The CV as escaped LaTeX data, `cvdsl-base.sty`, the built-in template and fonts | Browser behavior, layout in Kotlin |
 | `cv.render.markdown` | Escaped single-file Markdown document | HTML and LaTeX behavior |
 | `cv.layout` | PDF layout manifest, page marks and rule verification | LaTeX markup, Gradle lifecycle |
@@ -56,10 +56,23 @@ How the formats use it:
 - **LaTeX:** Kotlin code only writes the data. `LatexValues` implements
   `ValueFormat`, which has one function per kind of value. The layouts are written
   in LaTeX, see [LaTeX templates](#latex-templates).
-- **HTML** still reads the model through `RendererBundle<C>` until
-  [#27](https://github.com/tolikttaaa/cv-dsl/issues/27) is done.
-  `Section.renderWith` dispatches every type of the sealed `Section`, so a new
-  section type does not compile until the web page supports it.
+- **HTML:** `HtmlValues` implements `ValueFormat`, `HtmlTemplate` reads and checks
+  the files of a template, and `HtmlPage` fills them with a CV. The layouts are
+  HTML files, see [HTML templates](#html-templates).
+
+LaTeX and HTML templates work the same way:
+
+| | LaTeX | HTML |
+|---|---|---|
+| Layout of a type | `\cvdslObjectLayout{work}{…}` | `objects/work.html` |
+| Insert a field | `\cvdslField{role}` | `{{role}}` |
+| Optional field | `\cvdslIfField{location}{…}{}` | `{{#location}}…{{/location}}` |
+| Items of a list | `\cvdslFieldItems{tags}{\tag}{, }` | `{{#tags}}<b>{{.}}</b>{{/tags}}` |
+| Field of the section around an object | `\cvdslSectionField{title}` | `{{section.title}}` |
+| Field of the document | `\cvdslDocumentField{lastName}` | `{{document.lastName}}` |
+| Place a section | `\cvdslUseSection{skills}` | `{{section:skills}}` |
+| All other sections | `\cvdslUseRemainingSections` | `{{sections:remaining}}` |
+| Leave out a section | `\cvdslOmitSection{skills}` | `{{omit:skills}}` |
 
 Element visibility is data, not renderer behavior: every section, entry and
 contact carries a `RenderScope` (allow-list plus deny-list of `RenderTarget`s,
@@ -101,13 +114,118 @@ The generated sources contain objects with named fields and no layout:
 `LatexContractTest` compiles the samples with `cvdsl.cls` and with `sidebar.cls`,
 a test template that shares nothing with it.
 
+## HTML templates
+
+A template is a folder with HTML files:
+
+| File | Layout of |
+|---|---|
+| `index.html` | The page |
+| `objects/<type>.html` | One object of this type, for example `objects/work.html` |
+| `objects/contact.html` | A contact. Optional: without it, a contact is its text with its link |
+| `sections/<type>.html` | A section of this type, for example `sections/works.html`. Optional |
+| `sections/default.html` | All other sections. Optional: without it, a section has its `id`, its title and its objects |
+
+This is a complete template for a CV that has only positions and skills:
+
+```html
+{{! index.html }}
+<!DOCTYPE html>
+<html lang="{{language}}">
+<title>{{firstName}} {{lastName}}</title>
+<aside>
+  <ul>{{#contacts}}<li>{{.}}</li>{{/contacts}}</ul>
+  {{#section:skills}}{{.}}{{/section:skills}}
+</aside>
+<main>
+  {{sections:remaining}}
+</main>
+</html>
+```
+
+```html
+{{! objects/work.html }}
+<h3>{{role}} at {{company}}</h3>
+{{#location}}<p>{{location}}</p>{{/location}}
+{{description}}
+{{?tags}}<ul>{{#tags}}<li>{{.}}</li>{{/tags}}</ul>{{/tags}}
+```
+
+```html
+{{! objects/skill.html }}
+<p>{{category}}: {{skills}}</p>
+```
+
+The syntax is a small part of [Mustache](https://mustache.github.io/mustache.5.html),
+plus `{{?…}}`:
+
+| Tag | Result |
+|---|---|
+| `{{role}}` | The value, or nothing if it is missing |
+| `{{#tags}}…{{/tags}}` | The block for each item. A single value has one item, a missing one has none |
+| `{{.}}` | The current item of the innermost `{{#…}}` block |
+| `{{?tags}}…{{/tags}}` | The block once if there is a value, for example for an element around a list |
+| `{{^tags}}…{{/tags}}` | The block once if the value is missing |
+| `{{! … }}` | Nothing, it is a comment |
+
+A name belongs to the current object: the document in `index.html`, the section in
+`sections/*.html`, and the object in `objects/*.html`. In a `{{#…}}` block for
+contacts or sections, it is the contact or the section. For an object around the
+current one, put its type in front, for example `{{section.title}}` or
+`{{document.lastName}}`. So a new field in the contract never changes the meaning of
+a name in your template.
+
+Besides the fields in [contract.md](contract.md), there are these names:
+
+| Name | Belongs to | Meaning |
+|---|---|---|
+| `contacts` | The document | Its contacts. In `objects/work.html`, for example, they are `{{document.contacts}}`. Not in `objects/contact.html`, which is the layout of one of them |
+| `icon:kind` | A contact | The icon for its `kind` |
+| `objects` | The section, in `sections/*.html` | Its objects, each in the layout of its type |
+| `sections` | The document, in `index.html` | All sections, each in the layout of its type |
+| `section:<id>` | The document, in `index.html` | The section with this `id`. If a CV can lack it, use a block: `{{#section:skills}}{{.}}{{/section:skills}}` |
+| `sections:remaining` | The document, in `index.html` | All sections that `index.html` does not name |
+| `omit:<id>` | The document, in `index.html` | Nothing. The page leaves out this section on purpose. It cannot be inside a block |
+
+Values:
+
+- cv-dsl writes and escapes all values. They are inserted after the template was
+  read, so `{{…}}` in the text of a CV is just text.
+- Text, lists, URLs and files can also be used in attributes, but only between
+  quotes: `title="{{role}}"`. All other values are HTML and belong between the
+  elements.
+- Values cannot be used in `<script>`, `<style>`, `<iframe>`, HTML comments, `srcdoc`
+  and attributes for events such as `onclick`. They are escaped only for HTML, so do
+  not use them in attributes with JavaScript of a framework either.
+- A block ends at the same place in the HTML where it starts, for example both
+  between the elements or both in the same attribute.
+
+Mistakes stop the build. The message names the file, and also the line if there is
+one:
+
+- An unknown name, a value at a wrong place, a block without an end or an empty file.
+  This is checked for all files in the table above, even if the CV does not use them.
+  Files with other names are ignored, so check the spelling if a layout has no effect.
+- `{{section:<id>}}` for a section that the CV does not have. This is checked only if
+  the page gets to this tag, so it can be inside `{{?section:<id>}}…{{/section:<id>}}`.
+- A part of the CV that would be missing: a section that is not on the page and not
+  omitted, an object without a layout, or an object without any value on the page, for
+  example because its layout shows something only if there is a location. A section that
+  is there twice is a mistake too.
+
+Fields and contacts that a template does not use are not a mistake.
+
+`HtmlContractTest` renders the samples with the built-in template and with
+`sidebar`, a test template that shares nothing with it.
+
 ## Web page
 
-`index.html` is a complete document: it has all sections, and the links in the
-navigation are ordinary anchors. This is what readers without JavaScript, search
-engines and printers get. `app.js` adds the class `js` to the `html` element, and
-the rules for `.js` in `styles.css` turn the document into an application that
-shows one section at a time.
+The built-in template is in `src/main/resources/cv/render/web/template`. Its page is
+a complete document: it has all sections, and the links in the navigation are
+ordinary anchors. This is what readers without JavaScript, search engines and
+printers get. `app.js` adds the class `js` to the `html` element, and the rules for
+`.js` in `styles.css` turn the document into an application that shows one section
+at a time.
 
 - The address decides which section is shown. Links and buttons only change the
   part after `#`, and `app.js` reacts to the new address. So the back button and

@@ -4,7 +4,7 @@ import cv.model.CodeHost
 import cv.model.Organization
 import cv.render.latex.LatexValues
 import cv.render.markdown.MarkdownText
-import cv.render.web.renderWeb
+import cv.render.web.HtmlValues
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,19 +41,19 @@ class RepositoryOrganizationTest {
     }
 
     @Test
-    fun `web appends the host name and brand icon in the same style inside the link`() {
+    fun `web appends the host name and brand icon inside the link`() {
         assertEquals(
             "<a href=\"https://github.com/ada/engine\" target=\"_blank\" rel=\"noopener\">" +
-                "<strong>engine | GitHub <i class=\"fa-brands fa-github\" aria-hidden=\"true\"></i></strong></a>",
-            engine.renderWeb(emphasized = true),
+                "engine | GitHub <i class=\"fa-brands fa-github\" aria-hidden=\"true\"></i></a>",
+            HtmlValues().organization(engine),
         )
         assertEquals(
             "notes | GitLab <i class=\"fa-brands fa-gitlab\" aria-hidden=\"true\"></i>",
-            Organization("notes", host = CodeHost.GITLAB).renderWeb(emphasized = false),
+            HtmlValues().organization(Organization("notes", host = CodeHost.GITLAB)),
         )
         assertEquals(
             "tables | Bitbucket <i class=\"fa-brands fa-bitbucket\" aria-hidden=\"true\"></i>",
-            Organization("tables", host = CodeHost.BITBUCKET).renderWeb(emphasized = false),
+            HtmlValues().organization(Organization("tables", host = CodeHost.BITBUCKET)),
         )
     }
 
@@ -69,8 +69,8 @@ class RepositoryOrganizationTest {
         val plain = Organization("Azul", "https://www.azul.com/")
         assertEquals("""\cvdslLink{https://www.azul.com/}{Azul}""", LatexValues.organization(plain))
         assertEquals(
-            "<a href=\"https://www.azul.com/\" target=\"_blank\" rel=\"noopener\"><strong>Azul</strong></a>",
-            plain.renderWeb(emphasized = true),
+            "<a href=\"https://www.azul.com/\" target=\"_blank\" rel=\"noopener\">Azul</a>",
+            HtmlValues().organization(plain),
         )
         assertEquals("[Azul](https://www.azul.com/)", MarkdownText.organization(plain))
     }

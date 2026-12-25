@@ -28,6 +28,10 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
     /** Writes [value] in one output format. */
     internal abstract fun write(value: V, format: ValueFormat): String
 
+    /** Writes the items of a list one by one, so a template can repeat a layout for each. Other values are one item. */
+    internal open fun writeItems(value: V, format: ValueFormat): List<WrittenItem> =
+        listOf(WrittenItem(write(value, format)))
+
     /** An empty value is the same as no value. */
     internal abstract fun isEmpty(value: V): Boolean
 
@@ -82,12 +86,17 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
 
         override fun write(value: List<String>, format: ValueFormat) = format.textList(value)
 
+        override fun writeItems(value: List<String>, format: ValueFormat) = value.map { WrittenItem(format.text(it)) }
+
         override fun isEmpty(value: List<String>) = value.all(Text::isEmpty)
     }
 
     /** Several objects of the type [ContactType]. */
     data object ContactList : FieldKind<List<ContractObject>>("contacts", "Several `contact` objects, in order.") {
         override fun write(value: List<ContractObject>, format: ValueFormat) = format.contacts(value)
+
+        override fun writeItems(value: List<ContractObject>, format: ValueFormat) =
+            value.map { WrittenItem(format.contacts(listOf(it)), it) }
 
         override fun isEmpty(value: List<ContractObject>) = value.isEmpty()
     }
@@ -142,6 +151,14 @@ class OptionalField<V : Any> internal constructor(name: String, kind: FieldKind<
     Field<V>(name, kind, description) {
     override val isRequired: Boolean get() = false
 }
+
+/**
+ * One item of a field in an output format.
+ *
+ * @property text The written item.
+ * @property element The item itself if it is an object, so a template can use its fields.
+ */
+internal class WrittenItem(val text: String, val element: ContractObject? = null)
 
 private val whitespace = Regex("\\s+")
 

@@ -1,0 +1,13 @@
+<div class="work-card">
+  <div class="work-header">
+    <div>
+      <h3 class="work-role">{{role}}</h3>
+      <div class="work-sub"><strong>{{company}}</strong>{{#location}} &middot; {{location}}{{/location}}</div>
+    </div>
+    <div class="work-dates">{{dates}}</div>
+  </div>
+  <div class="work-desc">{{description}}</div>
+  {{?tags}}
+  <div class="tags">{{#tags}}<span class="tag">{{.}}</span>{{/tags}}</div>
+  {{/tags}}
+</div>
