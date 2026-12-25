@@ -89,6 +89,7 @@ Every pull request for an issue raises the patch number of `cv-dsl` in
 - [ ] Both web and LaTeX paths are implemented where applicable.
 - [ ] Tests reproduce the change and coverage remains above the gate.
 - [ ] The simple example still generates and demonstrates new public behavior.
-- [ ] README, KDoc, architecture and release notes are updated as needed.
+- [ ] README, KDoc and architecture are updated as needed. Changes that can need
+      action from users are described in `docs/upgrading.md`.
 - [ ] The unreleased version is raised.
 - [ ] `./gradlew clean check` and the example smoke build pass locally.

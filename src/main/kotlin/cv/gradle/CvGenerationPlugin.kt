@@ -1,5 +1,6 @@
 package cv.gradle
 
+import cv.generation.GeneratedFiles
 import cv.model.RenderTarget
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -8,9 +9,11 @@ import org.gradle.api.file.Directory
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.process.CommandLineArgumentProvider
 
 /** Registers the reusable CV artifact pipeline on a Kotlin JVM consumer. */
 class CvGenerationPlugin : Plugin<Project> {
@@ -84,13 +87,15 @@ class CvGenerationPlugin : Plugin<Project> {
         JavaExec::class.java,
     ) { task ->
         task.group = TASK_GROUP
-        task.description = "Generates $target CV files in build/$target."
+        task.description = "Generates $target CV files in $target of the build directory."
         task.dependsOn(project.tasks.named("classes"))
         task.classpath = runtimeClasspath
         task.mainClass.set(extension.mainClass)
         task.workingDir = project.rootDir
         task.args(project.rootDir.absolutePath, target)
+        task.argumentProviders.add(BuildDirectoryArgument(project.layout.buildDirectory))
         task.outputs.dir(outputDirectory)
+        task.outputs.file(project.layout.buildDirectory.file(GeneratedFiles.listFileName(target)))
     }
 
     private fun registerPdf(
@@ -104,7 +109,7 @@ class CvGenerationPlugin : Plugin<Project> {
         CompileCvPdfTask::class.java,
     ) { task ->
         task.group = TASK_GROUP
-        task.description = "Generates and compiles build/cv.pdf with two LuaLaTeX passes, " +
+        task.description = "Generates and compiles cv.pdf in the build directory with two LuaLaTeX passes, " +
             "then verifies its page layout rules."
         task.dependsOn(verify, latex)
         task.lualatexExecutable.set(extension.lualatexExecutable)
@@ -121,7 +126,7 @@ class CvGenerationPlugin : Plugin<Project> {
         pdf: TaskProvider<CompileCvPdfTask>,
     ): TaskProvider<Sync> = project.tasks.register("assembleSite", Sync::class.java) { task ->
         task.group = TASK_GROUP
-        task.description = "Assembles the generated portfolio and PDF in build/site."
+        task.description = "Assembles the generated portfolio and PDF in site of the build directory."
         task.dependsOn(web, pdf)
         task.from(outputs.web)
         task.from(outputs.pdf)
@@ -167,9 +172,19 @@ class CvGenerationPlugin : Plugin<Project> {
     }
 }
 
-/** Lazily resolved output locations shared by the registered tasks. */
+/**
+ * Passes the build directory to [cv.generation.CvApplication.run]. The path is
+ * not a task input: the generated files do not depend on it.
+ */
+private class BuildDirectoryArgument(
+    @get:Internal val buildDirectory: Provider<Directory>,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> = listOf(buildDirectory.get().asFile.absolutePath)
+}
+
+/** Lazily resolved output locations of one project, shared by its tasks. */
 private class CvOutputs(project: Project) {
-    private val buildRoot = project.rootProject.layout.buildDirectory
+    private val buildRoot = project.layout.buildDirectory
     val latex: Provider<Directory> = buildRoot.dir("latex")
     val web: Provider<Directory> = buildRoot.dir("web")
     val markdown: Provider<Directory> = buildRoot.dir("markdown")

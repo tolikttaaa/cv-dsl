@@ -12,7 +12,7 @@ maven-publish = "0.37.0"
 plugin-publish = "2.2.1"
 # The unreleased version: every merged issue raises the patch number. Releases
 # take their version from the tag instead, see docs/releasing.md.
-cv-dsl = "0.4.1-SNAPSHOT"
+cv-dsl = "0.4.4-SNAPSHOT"
 jacoco = "0.8.13"
 minimum-coverage = "0.70"
 pdfbox = "3.0.8"

@@ -24,7 +24,7 @@ internal object MarkdownWorkRenderer : ElementRenderer<Work, MarkdownRenderConte
                     company.renderMarkdown(emphasized = true),
                     MarkdownText.escape(location),
                     MarkdownText.escape(dates),
-                ).joinToString(separator = " · "),
+                ).filter(String::isNotEmpty).joinToString(separator = " · "),
             )
             add("")
             add(MarkdownText.markdown(description))

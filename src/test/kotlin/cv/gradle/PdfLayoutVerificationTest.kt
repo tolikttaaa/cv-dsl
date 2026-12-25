@@ -4,6 +4,7 @@ import cv.layout.LayoutElement
 import cv.layout.LayoutManifest
 import cv.model.PageFit
 import cv.testing.assertReportRow
+import cv.testing.fakeLualatex
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.testfixtures.ProjectBuilder
@@ -85,11 +86,7 @@ class PdfLayoutVerificationTest {
         assertEquals(expected, task.layoutReportFile.get().asFile)
     }
 
-    /**
-     * Registers a [CompileCvPdfTask] whose LuaLaTeX is a shell script that
-     * writes `cv.pdf` and, when [marks] is set, `cv.pagemarks` (with `\n`
-     * escapes) into the output directory.
-     */
+    /** Registers a [CompileCvPdfTask] with a [fakeLualatex] that records [marks]. */
     private fun compileTask(
         marks: String?,
         manifest: LayoutManifest? = this.manifest,
@@ -100,21 +97,10 @@ class PdfLayoutVerificationTest {
         latex.resolve("cv.tex").writeText("\\documentclass{cvdsl}")
         manifest?.let { latex.resolve(LayoutManifest.FILE_NAME).writeText(it.render()) }
 
-        val script = directory.resolve("$name-lualatex").toFile()
-        script.writeText(
-            buildString {
-                appendLine("#!/bin/sh")
-                appendLine("for arg in \"$@\"; do")
-                appendLine("  case \"${'$'}arg\" in -output-directory=*) out=\"${'$'}{arg#*=}\";; esac")
-                appendLine("done")
-                appendLine(": > \"${'$'}out/cv.pdf\"")
-                marks?.let { appendLine("printf '$it' > \"${'$'}out/cv.pagemarks\"") }
-            },
-        )
-        script.setExecutable(true)
+        val script = fakeLualatex(directory.resolve("$name-lualatex"), marks)
 
         return project.tasks.register("compileTest", CompileCvPdfTask::class.java).get().apply {
-            lualatexExecutable.set(script.absolutePath)
+            lualatexExecutable.set(script.toString())
             latexDirectory.set(latex)
             pdfFile.set(project.layout.buildDirectory.file("cv.pdf"))
             logFile.set(project.layout.buildDirectory.file("lualatex.log"))
