@@ -63,7 +63,7 @@ internal val overflowingText = """
     const result = [];
     while (texts.nextNode()) {
       const text = texts.currentNode;
-      if (!text.data.trim() || text.parentElement.closest('.visually-hidden')) continue;
+      if (!text.data.trim() || text.parentElement.closest('.profile + [data-type=summary] h2')) continue;
       const range = document.createRange();
       range.selectNodeContents(text);
       const box = range.getBoundingClientRect();

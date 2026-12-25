@@ -59,6 +59,10 @@
       <div class="sidebar">
         <nav class="sb-nav" aria-label="Sections">
           <div class="sb-nav-label" aria-hidden="true">Sections</div>
+          {{! app.js shows it if the profile has a page of its own. }}
+          <a class="nav-item profile-link" href="#">
+            <i class="fa-solid fa-address-card" aria-hidden="true"></i>Contact
+          </a>
           {{#sections}}
           <a class="nav-item" href="#{{id}}">
             {{icon}}{{title}}
@@ -68,8 +72,25 @@
       </div>
       <div class="content-area">
         <div class="section-display">
+          {{! It does not belong to a section, because a CV can have no summary. }}
+          <div class="profile">
+            <div class="profile-header">
+              <div class="profile-name">{{firstName}} {{lastName}}</div>
+              <div class="profile-tagline">{{tagline}}</div>
+            </div>
+            {{?contacts}}
+            <div class="contact-list">
+              {{#contacts}}
+              <div class="contact-item">{{icon:kind}}<span>{{.}}</span></div>
+              {{/contacts}}
+            </div>
+            {{/contacts}}
+            {{#photo}}
+            <img class="profile-photo" src="{{photo}}" alt="{{firstName}} {{lastName}}" onerror="this.style.display='none'">
+            {{/photo}}
+          </div>
           {{#sections}}
-          <section class="portfolio-section" id="{{id}}" aria-label="{{title}}">
+          <section class="portfolio-section" id="{{id}}" aria-label="{{title}}" data-type="{{type}}">
             {{.}}
           </section>
           {{/sections}}

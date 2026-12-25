@@ -10,8 +10,9 @@ const find = selector => document.querySelector(selector);
 const findAll = selector => [...document.querySelectorAll(selector)];
 
 let currentView = 'portfolio'; // also read by pdf-viewer.js
-let currentSection = 0;
-let pressedButton = null; // the previous or next button that opens a section
+let pages = []; // { id, title, link, parts }: what is shown together
+let currentPage = 0;
+let pressedButton = null; // the previous or next button that opens a page
 
 /** Called at the end of the body. */
 function init() {
@@ -27,58 +28,77 @@ function init() {
 
   // A scrolling area needs the focus to be scrolled with the keyboard.
   findAll('.section-display, .viewer-container').forEach(area => { area.tabIndex = 0; });
-  findAll('.portfolio-section').forEach(section => { section.tabIndex = -1; });
+  findAll('.portfolio-section, .profile').forEach(part => { part.tabIndex = -1; });
 
   document.addEventListener('keydown', onKey);
   window.addEventListener('hashchange', openAddress);
   // On a wide window the menu is the sidebar and must not block the section.
   window.matchMedia('(max-width: 900px)').addEventListener('change', () => toggleMenu(false));
-  showSection(sectionInAddress());
+  pages = findPages();
+  showPage(pageInAddress());
   showView('portfolio');
 }
 
-/* ── Sections ─────────────────────────────────────────────────────────────
-   The address names the section, so sections can be linked and the browser's
-   back and forward buttons work. */
+/* ── Pages ────────────────────────────────────────────────────────────────
+   Every section is a page. The address names it, so sections can be linked and
+   the browser's back and forward buttons work. */
 
-/** The first section if there is no address or an unknown one. */
-function sectionInAddress() {
+/** The profile is on the page of a summary at the start. Without one, it has a page of its own without a name. */
+function findPages() {
+  const profile = find('.profile');
+  const sections = findAll('.portfolio-section').map(section => ({
+    id: section.id,
+    title: section.getAttribute('aria-label'),
+    link: findAll('.nav-item').find(link => link.getAttribute('href') === `#${section.id}`),
+    parts: [section],
+  }));
+  if (sections[0].parts[0].dataset.type === 'summary') {
+    sections[0].parts.push(profile);
+  } else if (profile.querySelector('.contact-list, .profile-photo')) {
+    const link = find('.profile-link');
+    link.classList.add('used');
+    return [{ id: '', title: link.textContent.trim(), link, parts: [profile] }, ...sections];
+  }
+  return sections;
+}
+
+/** The first page if there is no address or an unknown one. */
+function pageInAddress() {
   const id = location.hash.slice(1);
-  return Math.max(findAll('.portfolio-section').findIndex(section => section.id === id), 0);
+  return Math.max(pages.findIndex(page => page.id === id), 0);
 }
 
 function openAddress() {
-  const index = sectionInAddress();
+  const index = pageInAddress();
   toggleMenu(false);
   showView('portfolio');
-  showSection(index);
-  // The keyboard and screen readers continue in the new section. A pressed button
+  showPage(index);
+  // The keyboard and screen readers continue on the new page. A pressed button
   // gets back the focus, which the new address removed, so it can be pressed again.
-  const target = pressedButton?.disabled === false ? pressedButton : findAll('.portfolio-section')[index];
+  const target = pressedButton?.disabled === false ? pressedButton : pages[index].parts[0];
   pressedButton = null;
   target.focus({ preventScroll: true });
 }
 
 function step(direction, button = null) {
-  const section = findAll('.portfolio-section')[currentSection + direction];
-  if (!section) return;
+  const page = pages[currentPage + direction];
+  if (!page) return;
   pressedButton = button;
-  location.hash = section.id;
+  location.hash = page.id;
 }
 
-function showSection(index) {
-  const sections = findAll('.portfolio-section');
-  currentSection = index;
-  sections.forEach((section, i) => section.classList.toggle('active', i === index));
-  findAll('.nav-item').forEach((link, i) => {
-    link.classList.toggle('active', i === index);
-    if (i === index) link.setAttribute('aria-current', 'true');
-    else link.removeAttribute('aria-current');
+function showPage(index) {
+  currentPage = index;
+  const { title, link, parts } = pages[index];
+  findAll('.portfolio-section, .profile').forEach(part => part.classList.toggle('active', parts.includes(part)));
+  findAll('.nav-item').forEach(item => {
+    item.classList.toggle('active', item === link);
+    if (item === link) item.setAttribute('aria-current', 'true');
+    else item.removeAttribute('aria-current');
   });
   find('.prev-btn').disabled = index === 0;
-  find('.next-btn').disabled = index === sections.length - 1;
-  find('.nav-indicator').textContent =
-    `${index + 1} / ${sections.length}  ·  ${sections[index].getAttribute('aria-label')}`;
+  find('.next-btn').disabled = index === pages.length - 1;
+  find('.nav-indicator').textContent = `${index + 1} / ${pages.length}  ·  ${title}`;
   find('.section-display').scrollTop = 0;
 }
 

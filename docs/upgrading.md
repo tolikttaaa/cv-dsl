@@ -48,11 +48,20 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   and Right still do.
 - **The `id` of a section is part of its address**, for example `/#projects`. After
   you publish the page, changing an `id` breaks links to that section.
+- **The web page always shows the contacts and the photo.** They were missing if the
+  CV has no summary or hides it from the web page. Now, they have a page of their
+  own if the first section is not a summary. If a contact should not be on the web
+  page, use its `scope`.
 - **The HTML of the web page changed.** This matters only if you have your own CSS
   or scripts for the page. It looks the same.
   - Only sections have an HTML `id`. The other ids are classes now, for example
     `.sidebar` instead of `#sidebar`. The name is `.app-header h1` instead of
     `#h-name`.
+  - The contacts and the photo are above the sections instead of inside the summary.
+    `.summary-header`, `.summary-header-name`, `.summary-header-tagline` and
+    `.summary-photo` are called `.profile-header`, `.profile-name`,
+    `.profile-tagline` and `.profile-photo`. `.summary-grid` is gone. A
+    `.contact-item` contains the link and is not the link itself.
   - Section titles are `h2`. Roles, projects and names of referees are `h3`.
   - The name of a linked company or school is `<strong><a>…</a></strong>` instead of
     `<a><strong>…</strong></a>`.

@@ -34,20 +34,22 @@ a { color: var(--primary-mid); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .app-header :focus-visible { outline-color: #fff; }
 /* these fill their parent, which would cut off an outline around them */
-.section-display, .viewer-container, .nav-item, .contact-item { outline-offset: -3px; }
+.section-display, .viewer-container, .nav-item { outline-offset: -3px; }
 
-/* read by screen readers only */
-.visually-hidden {
+/* a summary at the start needs no visible title: only screen readers read it */
+.profile + [data-type=summary] > .sec-title {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
 /* controls and views that need app.js */
-.menu-btn, .view-toggle, .zoom-controls, .section-nav-bar, .pdf-view, .sidebar-overlay { display: none; }
+.menu-btn, .view-toggle, .zoom-controls, .section-nav-bar, .pdf-view, .sidebar-overlay, .profile-link { display: none; }
 
 /* ── App header ───────────────────────────────────────────────────────── */
 .app-header {
@@ -193,8 +195,6 @@ a { color: var(--primary-mid); }
   .js .download-btn .btn-label { display: none; }
 }
 
-/* Below 900px the 2-column summary can't fit the full-size photo plus a usable
-   contacts column next to the sidebar. */
 @media (max-width: 900px) {
   .app-header { padding: 0 .75rem; gap: .6rem; }
   /* never let the identity area shrink under the menu button, or it
@@ -202,7 +202,7 @@ a { color: var(--primary-mid); }
   .h-left { min-width: 2rem; }
 }
 
-/* no space for the name: like .visually-hidden, because it is the title of the page */
+/* no space for the name: only screen readers read it, because it is the title of the page */
 @media screen and (max-width: 340px) {
   .js .h-identity { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -253,8 +253,8 @@ a { color: var(--primary-mid); }
   color: var(--text-2);
   padding: 0 1.25rem .5rem;
 }
+.nav-item:not(.profile-link), .profile-link.used { display: flex; }
 .nav-item {
-  display: flex;
   align-items: center;
   gap: .6rem;
   padding: .55rem 1.25rem;
@@ -278,11 +278,11 @@ a { color: var(--primary-mid); }
 
 /* content area */
 .content-area { flex: 1; min-width: 0; }
-.section-display { padding: 2rem 2.5rem 1.5rem; }
+.section-display { position: relative; padding: 2rem 2.5rem 1.5rem; }
 .portfolio-section + .portfolio-section { margin-top: 3rem; }
 /* the browser scrolls to a linked section: keep the space above it */
-.portfolio-section { scroll-margin-top: 2rem; overflow-wrap: anywhere; }
-.portfolio-section:focus { outline: none; }
+.portfolio-section { scroll-margin-top: 2rem; overflow-wrap: anywhere; min-width: 0; }
+.portfolio-section:focus, .profile:focus { outline: none; }
 
 /* bottom navigation */
 .section-nav-bar {
@@ -342,27 +342,36 @@ a { color: var(--primary-mid); }
 }
 .sec-title i { font-size: 1.1rem; opacity: .85; }
 
-/* summary section */
-.summary-header {
-  margin-bottom: 1.5rem;
+/* name, contacts and photo above the first section */
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.75rem;
+  align-items: start;
+  overflow-wrap: anywhere;
 }
-.summary-header-name {
+.profile + .portfolio-section { margin-top: 1.75rem; }
+.profile-header { grid-column: 1 / -1; margin-bottom: -.25rem; }
+.profile-name {
   font-size: 1.7rem;
   font-weight: 700;
   color: var(--primary);
   line-height: 1.2;
 }
-.summary-header-tagline {
+.profile-tagline {
   font-size: 1rem;
   color: var(--text-2);
   margin-top: .3rem;
 }
-.summary-grid {
-  display: grid;
-  grid-template-columns: 230px 1fr auto;
-  gap: 1.75rem;
-  align-items: start;
+.profile-photo {
+  width: auto;
+  height: 320px;
+  display: block;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
+
+/* summary */
 .summary-box {
   background: var(--card);
   border-radius: var(--radius);
@@ -372,16 +381,8 @@ a { color: var(--primary-mid); }
   line-height: 1.8;
   color: var(--text);
   text-align: justify;
-  align-self: start;
 }
 .summary-box strong { font-weight: 700; }
-.summary-photo {
-  width: auto;
-  height: 320px;
-  display: block;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
 
 /* works */
 .work-entries { display: flex; flex-direction: column; gap: 1.5rem; }
@@ -546,6 +547,7 @@ a { color: var(--primary-mid); }
   min-height: 320px;
 }
 .contact-item {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   align-items: center;
@@ -554,11 +556,13 @@ a { color: var(--primary-mid); }
   border-bottom: 1px solid var(--border);
   font-size: 1rem;
   color: var(--text);
-  text-decoration: none;
   transition: background .12s;
 }
 .contact-item:last-child { border-bottom: none; }
-a.contact-item:hover { background: var(--primary-light); color: var(--primary); }
+.contact-item a { color: inherit; text-decoration: none; }
+/* the whole line is the link */
+.contact-item a::after { content: ""; position: absolute; inset: 0; }
+.contact-item:has(a):hover { background: var(--primary-light); color: var(--primary); }
 .contact-item i { width: 22px; text-align: center; color: var(--primary); font-size: 1.1rem; flex-shrink: 0; }
 .contact-item span { min-width: 0; }
 
@@ -576,27 +580,32 @@ footer {
 /* ── Narrow-screen content adjustments ────────────────────────────────── */
 /* kept at the end of the file: these override base rules of equal
    specificity, so they must come after them in source order */
-/* 2-column summary: the 3-column layout squeezes the text into a sliver
-   below ~1250px window width once the 252px sidebar is accounted for.
-   The photo and contacts card keep their matching 320px height, and only
-   the summary text moves below. The sidebar collapses at 900px so
-   the contacts column always has enough room next to the photo. */
-@media (max-width: 1250px) {
-  .summary-grid { grid-template-columns: minmax(0, 1fr) auto; }
-  .contact-list  { order: 1; }
-  .summary-photo { order: 2; }
-  .summary-box   { order: 3; grid-column: 1 / -1; }
+/* A summary at the start stands between the contacts and the photo. On a narrower
+   window it would be a sliver next to the 252px sidebar, so it stays below them. */
+@media (min-width: 1251px) {
+  .section-display:has(> .profile + [data-type=summary]) {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr) auto;
+    column-gap: 1.75rem;
+    align-items: start;
+    align-content: start;
+  }
+  .section-display:has(> .profile + [data-type=summary]) > .portfolio-section { grid-column: 1 / -1; }
+  .section-display > .profile + .portfolio-section[data-type=summary] { grid-area: 2 / 2; margin-top: 0; }
+  .section-display > .profile:not(:has(.contact-list)) + .portfolio-section[data-type=summary] { grid-column: 1 / 3; }
+  .profile:has(+ [data-type=summary]) { display: contents; }
+  .profile:has(+ [data-type=summary]) .profile-header { margin-bottom: 1.5rem; }
+  .profile:has(+ [data-type=summary]) .contact-list { grid-area: 2 / 1; }
+  .profile:has(+ [data-type=summary]) .profile-photo { grid-area: 2 / 3; }
 }
 
-/* single-column summary on phones */
+/* one column on phones */
 @media (max-width: 660px) {
-  .summary-grid { grid-template-columns: 1fr; align-items: start; }
-  .summary-photo { order: 1; grid-column: auto; width: 100%; max-width: 340px; height: auto; justify-self: center; }
+  .profile { grid-template-columns: minmax(0, 1fr); }
+  .profile-photo { order: 1; width: 100%; max-width: 340px; height: auto; justify-self: center; }
   .contact-list  { order: 2; min-height: 0; }
   .contact-item  { flex: none; padding: .95rem 1.4rem; }
-  .summary-box   { order: 3; grid-column: auto; }
 }
-
 
 @media (max-width: 560px) {
   .section-display { padding: 1.25rem 1rem 1rem; }
@@ -648,7 +657,10 @@ footer {
   }
   .js .content-area { display: flex; flex-direction: column; overflow: hidden; }
   .js .section-display { flex: 1; overflow-y: auto; }
-  .js .portfolio-section { display: none; margin-top: 0; }
+  /* a section opens at the top, also if the profile is above it */
+  .js .portfolio-section { display: none; scroll-margin-top: 100000px; }
+  .js .profile:not(.active) { display: none; }
+  .js .portfolio-section + .portfolio-section, .js .profile:not(.active) + .portfolio-section { margin-top: 0; }
   .js .portfolio-section.active { display: block; }
 }
 
@@ -688,23 +700,23 @@ footer {
   .section-display { padding: 0 1px; }
   .portfolio-section + .portfolio-section { margin-top: 2rem; }
 
-  /* the name is the title of the document, and the summary does not repeat it */
+  /* the name is the title of the document, and the profile does not repeat it */
   .app-header { display: block; height: auto; padding: 0; margin-bottom: 1.5rem; background: none; color: var(--primary); }
   .app-header h1 { font-size: 1.9rem; white-space: normal; }
   .app-header .h-tagline { display: block; font-size: 1.1rem; opacity: 1; color: var(--text-2); white-space: normal; }
-  .summary-header { display: none; }
+  .profile-header { display: none; }
 
   /* borders replace the shadows and backgrounds, which are not printed */
   .work-card, .project-card, .item-card, .ref-card, .summary-box, .contact-list, .skills-table, .edu-entries, .tag {
     box-shadow: none;
     border: 1px solid var(--border);
   }
-  .summary-photo { box-shadow: none; }
+  .profile-photo { box-shadow: none; }
   .work-card { border-left: 4px solid var(--primary); }
 
   /* a page break belongs between two entries */
   .sec-title { break-after: avoid; }
-  .work-card, .project-card, .item-card, .ref-card, .skill-row, .edu-entry, .summary-grid { break-inside: avoid; }
+  .work-card, .project-card, .item-card, .ref-card, .skill-row, .edu-entry, .profile { break-inside: avoid; }
   .work-entries, .project-entries, .item-entries { display: block; }
   .work-card + .work-card, .project-card + .project-card, .item-card + .item-card { margin-top: 1rem; }
   .skills-table, .edu-entries { overflow: visible; }
