@@ -28,9 +28,11 @@ Please. Normal releases do not require a developer to create tags manually.
 9. JitPack builds its own artifact from the tag on first use.
 
 The Plugin Portal reviews the first version of a plugin by hand, which can take
-a few days. Users do not have to wait for it: the Portal's repository also
-serves plugins from Maven Central, so the README setup works after step 7. Only
-the plugin's page and search entry are missing until the review is done.
+a few days, and sends the result by email. Until then its repository answers
+`404` for the plugin, although Maven Central already has it. Users therefore
+need `mavenCentral()` in `pluginManagement`, as the README describes. After the
+approval, test a project without that block, then remove the note from the
+README. The `404` may stay cached for up to 12 hours.
 
 `feat:` creates a minor release and `fix:` creates a patch release. A breaking
 change must include `BREAKING CHANGE:` in the commit footer and requires a major
