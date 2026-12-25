@@ -131,6 +131,10 @@ Now use the plugin tasks:
 | `serveSite` / `stopSite` | Managed local preview on port 8080 |
 | `verifyCvEnvironment` | Diagnostics for LuaLaTeX and `jwebserver` |
 
+The paths are relative to the project that applies the plugin. A custom
+`layout.buildDirectory` is respected, and several subprojects can each generate
+their own CV.
+
 Plugin defaults can be overridden when needed:
 
 ```kotlin
@@ -310,7 +314,8 @@ the same.
 line-coverage gate. The HTML report is written to
 `build/reports/jacoco/test/html/index.html`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the required change/test workflow,
+See [upgrading.md](docs/upgrading.md) for changes that can need action when you
+update, [CONTRIBUTING.md](CONTRIBUTING.md) for the required change/test workflow,
 [architecture.md](docs/architecture.md) for extension points, and
 [releasing.md](docs/releasing.md) for the automated release process.
 

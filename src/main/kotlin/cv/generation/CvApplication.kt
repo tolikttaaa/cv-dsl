@@ -45,34 +45,52 @@ class CvApplication(
     private val report: (String) -> Unit = ::println,
 ) {
     /**
-     * Generates the target selected by `[root, target]` command-line arguments.
-     * Both arguments are optional and default to `.` and `all`, respectively.
+     * Generates the target selected by `[root, target, buildDirectory]`
+     * command-line arguments. All of them are optional: the root defaults to
+     * `.`, the target to `all` and the build directory to `build` in the root.
+     * The Gradle plugin passes the build directory of its project.
      */
     fun run(args: Array<String>) {
-        val root = Path.of(args.getOrElse(0) { "." }).toAbsolutePath().normalize()
+        val root = Path.of(args.getOrElse(0) { "." })
         val target = GenerationTarget.parse(args.getOrElse(1) { "all" })
-        generate(root, target)
+        generateInto(args.getOrNull(2)?.let(Path::of) ?: root.resolve(DEFAULT_BUILD_DIRECTORY), target)
     }
 
     /** Generates [target] beneath the `build` directory of [root]. */
     fun generate(root: Path, target: GenerationTarget = GenerationTarget.All) {
+        generateInto(root.resolve(DEFAULT_BUILD_DIRECTORY), target)
+    }
+
+    /**
+     * Generates [target] into one subdirectory of [buildDirectory] per format,
+     * such as `latex`. Files that an earlier run created there and this one does
+     * not are removed; files that were added by hand stay.
+     */
+    fun generateInto(buildDirectory: Path, target: GenerationTarget = GenerationTarget.All) {
         target.formats.forEach { format ->
-            generateFormat(root.toAbsolutePath().normalize(), format)
+            generateFormat(buildDirectory.toAbsolutePath().normalize(), format)
         }
     }
 
-    private fun generateFormat(root: Path, format: RenderFormat) {
+    private fun generateFormat(buildDirectory: Path, format: RenderFormat) {
         val formatName = format.directoryName
-        val outputDirectory = root.resolve("build").resolve(formatName)
-        CvRendererFactory.create(format).render(cv, outputDirectory)
-        cv.photo?.let { photo ->
-            val photoTarget = outputDirectory.resolve(photo.file).normalize()
-            require(photoTarget.startsWith(outputDirectory)) {
-                "CV asset path must remain inside the $formatName output directory: ${photo.file}"
+        val outputDirectory = buildDirectory.resolve(formatName)
+        val listFile = buildDirectory.resolve(GeneratedFiles.listFileName(formatName))
+        GeneratedFiles(outputDirectory, listFile).replace { directory ->
+            CvRendererFactory.create(format).render(cv, directory)
+            cv.photo?.let { photo ->
+                val photoTarget = directory.resolve(photo.file).normalize()
+                require(photoTarget.startsWith(directory)) {
+                    "CV asset path must remain inside the $formatName output directory: ${photo.file}"
+                }
+                assetSource.copy(photo.file, photoTarget)
             }
-            assetSource.copy(photo.file, photoTarget)
         }
         report("Generated ${format.displayName} sources in $outputDirectory")
+    }
+
+    private companion object {
+        const val DEFAULT_BUILD_DIRECTORY = "build"
     }
 }
 
