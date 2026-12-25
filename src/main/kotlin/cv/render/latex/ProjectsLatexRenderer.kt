@@ -28,7 +28,7 @@ internal object LatexProjectRenderer : ElementRenderer<Project, LatexRenderConte
             appendLine("""        {""")
             append(description.renderLatexBlocks(indent = 3))
             appendLine("""        }""")
-            appendLine("""        {${latexEscape(tags.joinToString(", "))}}""")
+            appendLine("""        {${tags.renderLatexTags()}}""")
         }
     }
 }

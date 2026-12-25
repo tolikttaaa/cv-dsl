@@ -61,7 +61,7 @@
 \RequirePackage{longtable}                    % section body containers
 \RequirePackage{tabularx}                     % full-width skills table
 \RequirePackage{etoolbox}                     % \ifundef / \ifdef option tests
-\RequirePackage{tikz}                         % \cvtag chips + \foreach over tags
+\RequirePackage{tikz}                         % \cvtag chips
 \RequirePackage{graphicx}                     % profile photo
 \RequirePackage{fancyhdr}                     % footer (name / page number)
 
@@ -341,6 +341,11 @@
 % \keywordsentry[key]{category}{comma-separated values}
 \newcommand\keywordsentry[3][]{\textbf{#2} & #3\cv@mark{#1}\\}
 
+%% ─── Tags ───────────────────────────────────────────────────────────────────
+%% The renderer writes one \cvtag per tag. A joined list must not be split here:
+%% \foreach reads commas as separators and "..." as a range. Without tags, the
+%% entry ends with an empty line of the chip size, like an entry with tags.
+
 %% ─── Works (experience / teaching) ──────────────────────────────────────────
 
 \newenvironment{works}{%
@@ -349,15 +354,16 @@
   \end{longtable}%
 }
 
-% \work[key]{role}{company}{location}{dates}{description}{tags}
+% \work[key]{role}{company}{location}{dates}{description}{chips}
 % Header line: bold role, small-caps company, location — dates flushed right.
+% The location and the chips may be empty.
 % The header row is glued to the body row; breaks happen between entries.
 \newcommand\work[7][]{%
   \noindent
-  \makebox[\dimexpr(\linewidth) - 1.5em][l]{\cv@mark{#1}\textbf{#2, \textsc{#3}, #4}\hfill\textbf{#5}}\\*
+  \makebox[\dimexpr(\linewidth) - 1.5em][l]{\cv@mark{#1}\textbf{#2, \textsc{#3}\ifblank{#4}{}{, #4}}\hfill\textbf{#5}}\\*
   \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \begin{minipage}[t]{\dimexpr(\linewidth)}#6\end{minipage}\\
-    \footnotesize{\foreach \n in {#7}{\cvtag{\n}\ }}\cv@mark{#1}\\
+    \begin{minipage}[t]{\dimexpr(\linewidth)}#6\end{minipage}%
+    \ifblank{#7}{\footnotesize}{\\\footnotesize#7}\cv@mark{#1}\\
   \end{minipage}\\%
 }
 
@@ -369,12 +375,12 @@
   \end{longtable}%
 }
 
-% \project[key]{name}{company}{dates}{description}{tags}
+% \project[key]{name}{company}{dates}{description}{chips}
 \newcommand\project[6][]{%
   \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
     \textbf{\textsc{#2}}, #3\hfill\textbf{#4}\smallskip\\
-    #5\par\smallskip
-    \footnotesize{\foreach \n in {#6}{\cvtag{\n}\ }}\cv@mark{#1}\\
+    #5\par
+    \ifblank{#6}{\cv@mark{#1}\footnotesize\mbox{}}{\smallskip\footnotesize#6\cv@mark{#1}\\}%
   \end{minipage}\\%
 }
 

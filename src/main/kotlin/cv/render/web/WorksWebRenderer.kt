@@ -14,12 +14,13 @@ internal object WebWorksSectionRenderer : ElementRenderer<WorksSection, WebRende
 
 internal object WebWorkRenderer : ElementRenderer<Work, WebRenderContext> {
     override fun render(element: Work, context: WebRenderContext): String = with(element) {
+        val renderedLocation = if (location.isEmpty()) "" else " &middot; ${h(location)}"
         """
             |<div class="work-card">
             |  <div class="work-header">
             |    <div>
             |      <div class="work-role">${h(role)}</div>
-            |      <div class="work-sub">${company.renderWeb(emphasized = true)} &middot; ${h(location)}</div>
+            |      <div class="work-sub">${company.renderWeb(emphasized = true)}$renderedLocation</div>
             |    </div>
             |    <div class="work-dates">${h(dates)}</div>
             |  </div>

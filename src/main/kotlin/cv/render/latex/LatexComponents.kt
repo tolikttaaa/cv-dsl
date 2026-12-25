@@ -39,6 +39,9 @@ private val CodeHost.latexSymbol: String
         CodeHost.BITBUCKET -> "bitbucketSymbol"
     }
 
+/** Renders one chip per tag, so tags may contain any text. */
+internal fun List<String>.renderLatexTags(): String = joinToString(" ") { """\cvtag{${latexEscape(it)}}""" }
+
 internal fun Description.renderLatexBlocks(indent: Int): String = buildString {
     val pad = "    ".repeat(indent)
     for ((index, block) in blocks.withIndex()) {
