@@ -45,9 +45,13 @@ internal object HtmlText {
         is Bold -> "<strong>${html(node.content)}</strong>"
         is Italic -> "<em>${html(node.content)}</em>"
         is Colored -> """<span style="color:${node.color.css}">${html(node.content)}</span>"""
-        is Link -> """<a href="${escape(node.url)}" target="_blank" rel="noopener">${html(node.content)}</a>"""
+        is Link -> link(node.url, html(node.content))
         is NoWrap -> html(node.content) // line-breaking hints are meaningless on the web
     }
+
+    /** Links the HTML fragment [label] to [url] in a new tab. */
+    fun link(url: String, label: String): String =
+        """<a href="${escape(url)}" target="_blank" rel="noopener">$label</a>"""
 
     /** Renders a [RichText] run as plain text, dropping all styling. */
     fun plain(text: RichText): String =
@@ -71,6 +75,7 @@ internal object HtmlText {
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
+        .replace("'", "&#39;")
 
     private fun String.normalizeSpace(): String =
         replace(Regex("\\s+"), " ").trim()

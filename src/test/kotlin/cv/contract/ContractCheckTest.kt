@@ -2,7 +2,6 @@ package cv.contract
 
 import cv.contract.check.ContractCheck
 import cv.contract.check.ContractSamples
-import cv.render.CvRenderer
 import cv.render.markdown.MarkdownLayouts
 import cv.render.markdown.MarkdownRenderer
 import cv.render.web.WebRenderer
@@ -14,7 +13,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** The same samples check every output format. */
+/** The check itself, and Markdown. `HtmlContractTest` and `LatexContractTest` check the other formats. */
 class ContractCheckTest {
     @TempDir
     lateinit var directory: Path
@@ -22,14 +21,10 @@ class ContractCheckTest {
     @Test
     fun `Markdown implements the contract`() {
         val layouts = MarkdownLayouts.objects
-        assertEquals(emptyList(), problems(layouts.template, layouts.types, MarkdownRenderer))
-    }
-
-    // HTML still reads the model instead of the contract. Until it has layouts of
-    // its own, only its output is checked. LatexContractTest checks LaTeX.
-    @Test
-    fun `the web page can show the samples`() {
-        assertEquals(emptyList(), problems("web", CvContract.objectTypes.toSet(), WebRenderer))
+        val problems = ContractCheck.problems(layouts.template, layouts.types) {
+            MarkdownRenderer.render(it, directory)
+        }
+        assertEquals(emptyList(), problems)
     }
 
     @Test
@@ -129,7 +124,4 @@ class ContractCheckTest {
             directory.resolve("cv.md").readText(),
         )
     }
-
-    private fun problems(template: String, layouts: Set<ObjectType>, renderer: CvRenderer) =
-        ContractCheck.problems(template, layouts) { renderer.render(it, directory.resolve(template)) }
 }

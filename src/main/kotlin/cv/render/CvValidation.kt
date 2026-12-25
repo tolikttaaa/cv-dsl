@@ -3,7 +3,8 @@ package cv.render
 import cv.model.Cv
 import java.nio.file.Path
 
-private val safeSectionId = Regex("[A-Za-z0-9][A-Za-z0-9_-]*")
+/** What an id of a section looks like. It becomes a file name and a part of web addresses. */
+internal val safeSectionId = Regex("[A-Za-z0-9][A-Za-z0-9_-]*")
 private val safeIcon = Regex("fa[A-Za-z0-9]+")
 private val latexLength = Regex("[0-9]+(?:\\.[0-9]+)?(?:pt|mm|cm|in|em|ex)")
 

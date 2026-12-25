@@ -20,20 +20,20 @@ For a new model element:
    Read the rules for changes in [architecture.md](docs/architecture.md#the-contract)
    first, because templates of users depend on the names;
 4. add it to both `ContractSamples`: with all optional fields and with none;
-5. add a layout to `MarkdownLayouts`, to `cvdsl.cls` and to the test template
-   `sidebar.cls`, and implement and register a web renderer. A new kind of value
-   also needs a function in `ValueFormat`;
+5. add a layout to `MarkdownLayouts`, to `cvdsl.cls` and to the web template
+   (`objects/<type>.html`), and to the two test templates, `latex/sidebar.cls` and
+   `web/sidebar`. A new kind of value also needs a function in `ValueFormat`;
 6. extend the simple example so the feature can be inspected manually;
 7. add focused model/DSL tests and assertions against every generated format;
 8. update README/API documentation and architecture notes. When
    `ContractReferenceTest` fails, replace `docs/contract.md` with the generated
    `build/contract.md`.
 
-For a new section type, update the sealed `Section` hierarchy, `SectionKind` and
-the exhaustive `Section.renderWith` dispatch. The build must never leave one
-output format silently unsupported. The exhaustive entry listing of `LayoutManifest` then
-requires its entries too; put `\cvdslMark` into their LaTeX layouts so page rules
-can be verified.
+For a new section type, update the sealed `Section` hierarchy and `SectionKind`.
+Then `Cv.toDocument` and the entry listing of `LayoutManifest` do not compile until
+they support it, and the contract tests fail until every output format has a layout
+for its objects. Put `\cvdslMark` into the LaTeX layout so page rules can be
+verified.
 
 For a Gradle plugin change, test extension defaults, task registration and at
 least one observable task behavior. Keep task inputs and outputs annotated so

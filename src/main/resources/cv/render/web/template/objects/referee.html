@@ -1,0 +1,19 @@
+<div class="ref-card">
+  <h3 class="ref-name">{{name}}</h3>
+  <div class="ref-detail">
+    {{#role}}
+    <div>{{role}}</div>
+    {{/role}}
+    {{#company}}
+    <div>{{company}}{{#dates}} · {{dates}}{{/dates}}</div>
+    {{/company}}
+    {{^company}}
+    {{#dates}}
+    <div>{{dates}}</div>
+    {{/dates}}
+    {{/company}}
+    {{#contacts}}
+    <div>{{.}}</div>
+    {{/contacts}}
+  </div>
+</div>

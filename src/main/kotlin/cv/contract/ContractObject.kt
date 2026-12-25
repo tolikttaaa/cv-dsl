@@ -20,8 +20,13 @@ class ContractObject private constructor(val type: ObjectType, private val value
     internal fun write(format: ValueFormat): List<Pair<String, String>> =
         type.fields.mapNotNull { field -> write(field, format)?.let { field.name to it } }
 
-    private fun <V : Any> write(field: Field<V>, format: ValueFormat): String? =
+    /** The value of [field] written in [format], or `null` if it is missing. */
+    internal fun <V : Any> write(field: Field<V>, format: ValueFormat): String? =
         find(field)?.let { field.kind.write(it, format) }
+
+    /** The items of [field] written in [format]. A single value is one item, and a missing one is none. */
+    internal fun <V : Any> writeItems(field: Field<V>, format: ValueFormat): List<WrittenItem> =
+        find(field)?.let { field.kind.writeItems(it, format) }.orEmpty()
 
     @Suppress("UNCHECKED_CAST") // Values.set accepts only values of the type of the field.
     private fun <V : Any> find(field: Field<V>): V? {

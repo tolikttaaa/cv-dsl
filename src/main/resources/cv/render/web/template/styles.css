@@ -405,7 +405,7 @@ a { color: var(--primary-mid); }
   color: var(--text-2);
   margin-top: .18rem;
 }
-.work-sub a { color: var(--primary); text-decoration: none; font-weight: 600; }
+.work-sub a { color: var(--primary); text-decoration: none; font-weight: 900; }
 .work-sub a:hover { text-decoration: underline; }
 .work-dates {
   font-size: .87rem;
@@ -462,7 +462,7 @@ a { color: var(--primary-mid); }
 }
 .project-name { font-weight: 700; font-size: 1.05rem; }
 .project-sub { font-size: .9rem; color: var(--text-2); margin-bottom: .75rem; }
-.project-sub a { color: var(--primary); text-decoration: none; font-weight: 600; }
+.project-sub a { color: var(--primary); text-decoration: none; font-weight: 900; }
 
 /* education */
 .edu-entries {
@@ -485,7 +485,7 @@ a { color: var(--primary-mid); }
 .edu-desc { line-height: 1.6; text-align: justify; }
 .edu-desc a { color: var(--primary); text-decoration: none; font-weight: 600; }
 .edu-desc a:hover { text-decoration: underline; }
-.edu-desc strong { font-weight: 700; }
+.edu-desc strong, .edu-desc strong a { font-weight: 700; }
 
 /* references */
 .ref-grid {

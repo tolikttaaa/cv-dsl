@@ -121,8 +121,8 @@ tasks.test {
     // By default, Selenium reports its usage and downloads Chrome if it is missing.
     environment("SE_AVOID_STATS", "true")
     environment("SE_AVOID_BROWSER_DOWNLOAD", "true")
-    // ContractReferenceTest compares it with the contract.
-    inputs.file("docs/contract.md").withPathSensitivity(PathSensitivity.RELATIVE)
+    // ContractReferenceTest and HtmlTemplateTest read them.
+    inputs.files("docs/contract.md", "docs/architecture.md").withPathSensitivity(PathSensitivity.RELATIVE)
     finalizedBy(tasks.jacocoTestReport)
 }
 

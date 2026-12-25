@@ -60,7 +60,7 @@ internal object ContractSamples {
                 name = "Note G",
                 company = Organization.repository(CodeHost.GITHUB, "ada", "engine"),
                 dates = "1843",
-                tags = listOf("Research"),
+                tags = listOf("Research", "Sums, series"),
             ) { paragraph("A method for Bernoulli numbers.") }
         }
         education("Education", "faGraduationCap") {

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+{{! A template for tests that shares nothing with the built-in one. }}
+<title>{{lastName}}, {{firstName}}{{#tagline}} ({{tagline}}){{/tagline}}</title>
+<aside>
+  {{?contacts}}
+  <ul>
+    {{#contacts}}
+    <li>{{.}}</li>
+    {{/contacts}}
+  </ul>
+  {{/contacts}}
+  {{section:skills}}
+</aside>
+<main>
+  {{#sections:remaining}}
+  <article data-type="{{type}}">{{.}}</article>
+  {{/sections:remaining}}
+</main>
+{{#footer}}<footer>{{footer}}</footer>{{/footer}}
+</html>
