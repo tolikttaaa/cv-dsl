@@ -1,5 +1,6 @@
 package cv.gradle
 
+import cv.generation.GeneratedFiles
 import cv.model.RenderTarget
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -94,6 +95,7 @@ class CvGenerationPlugin : Plugin<Project> {
         task.args(project.rootDir.absolutePath, target)
         task.argumentProviders.add(BuildDirectoryArgument(project.layout.buildDirectory))
         task.outputs.dir(outputDirectory)
+        task.outputs.file(project.layout.buildDirectory.file(GeneratedFiles.listFileName(target)))
     }
 
     private fun registerPdf(

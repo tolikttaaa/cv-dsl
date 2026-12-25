@@ -34,6 +34,14 @@ defaulting to "everywhere"). Each `CvRenderer` prunes the model once through
 `Cv.visibleTo(target)` before rendering, so section renderers never need to
 consult scopes.
 
+## Generated files
+
+`CvApplication` renders every format into an empty staging directory and then
+moves the files into the output directory. The list of these files is kept in
+`cv-dsl/<format>.files` of the build directory. The next run uses it to remove
+files that are no longer generated, and leaves everything else alone. Renderers
+only write files; they never clean up.
+
 ## PDF layout verification
 
 Page rules (`Cv.pdf.maxPages`, `PageFit` on sections and entries) are checked
