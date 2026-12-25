@@ -55,6 +55,7 @@ class RendererIntegrationTest {
 
         assertTrue(Files.isRegularFile(latex.resolve("cv.tex")))
         assertTrue(Files.isRegularFile(latex.resolve("cvdsl.cls")))
+        assertTrue(Files.isRegularFile(latex.resolve("cvdsl-base.sty")))
         assertEquals(13, Files.list(latex.resolve("fonts")).use { it.count() })
         assertEquals(
             sampleCv.sections.map { "${it.id}.tex" }.toSet(),
@@ -63,11 +64,11 @@ class RendererIntegrationTest {
             },
         )
         val document = latex.resolve("cv.tex").readText()
-        assertTrue(document.contains("\\hyphenpenalty=10000"))
-        assertTrue(document.contains("\\name{ADA}{LOVELACE}"))
-        assertTrue(document.contains("\\photo{2.2cm}{portrait.png}"))
-        assertTrue(document.contains("\\input{sections/references}"))
-        assertTrue(latex.resolve("sections/experience.tex").readText().contains("\\begin{works}"))
+        assertTrue(document.contains("  hyphenation = {false},\n"))
+        assertTrue(document.contains("  firstName = {Ada},\n  lastName = {Lovelace},\n"))
+        assertTrue(document.contains("  photo = {portrait.png},\n"))
+        assertTrue(document.contains("\\cvdslSections{summary,experience,skills,projects,education,references}"))
+        assertTrue(latex.resolve("sections/experience.tex").readText().contains("{work}{"))
     }
 
     @Test

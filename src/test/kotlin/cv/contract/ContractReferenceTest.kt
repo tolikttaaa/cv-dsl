@@ -90,9 +90,10 @@ class ContractReferenceTest {
               and names the type. Removing or renaming a field or a type, or making a field
               required, needs a new version.
 
-            Markdown already works this way. LaTeX and HTML follow, see
-            [#26](https://github.com/tolikttaaa/cv-dsl/issues/26) and
-            [#27](https://github.com/tolikttaaa/cv-dsl/issues/27).
+            Markdown and LaTeX work this way. HTML follows, see
+            [#27](https://github.com/tolikttaaa/cv-dsl/issues/27). The header of
+            [`cvdsl-base.sty`](../src/main/resources/cv/render/latex/template/cvdsl-base.sty)
+            describes the commands that a LaTeX template uses.
         """.trimIndent()
     }
 }

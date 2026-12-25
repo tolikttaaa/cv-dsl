@@ -2,7 +2,7 @@ package cv.render
 
 import cv.model.CodeHost
 import cv.model.Organization
-import cv.render.latex.renderLatex
+import cv.render.latex.LatexValues
 import cv.render.markdown.MarkdownText
 import cv.render.web.renderWeb
 import kotlin.test.Test
@@ -25,18 +25,18 @@ class RepositoryOrganizationTest {
     }
 
     @Test
-    fun `LaTeX appends the host name and icon in the same style inside the link`() {
+    fun `LaTeX passes the host with its icon and name inside the link`() {
         assertEquals(
-            """\link{https://github.com/ada/engine}{\textbf{engine \textbar{} GitHub\enspace\githubSymbol}}""",
-            engine.renderLatex(emphasized = true),
+            """\cvdslLink{https://github.com/ada/engine}{engine\cvdslCodeHost{github}{GitHub}}""",
+            LatexValues.organization(engine),
         )
         assertEquals(
-            """notes \textbar{} GitLab\enspace\gitlabSymbol""",
-            Organization("notes", host = CodeHost.GITLAB).renderLatex(emphasized = false),
+            """notes\cvdslCodeHost{gitlab}{GitLab}""",
+            LatexValues.organization(Organization("notes", host = CodeHost.GITLAB)),
         )
         assertEquals(
-            """tables \textbar{} Bitbucket\enspace\bitbucketSymbol""",
-            Organization("tables", host = CodeHost.BITBUCKET).renderLatex(emphasized = false),
+            """tables\cvdslCodeHost{bitbucket}{Bitbucket}""",
+            LatexValues.organization(Organization("tables", host = CodeHost.BITBUCKET)),
         )
     }
 
@@ -67,7 +67,7 @@ class RepositoryOrganizationTest {
     @Test
     fun `organizations without a host render as before`() {
         val plain = Organization("Azul", "https://www.azul.com/")
-        assertEquals("""\link{https://www.azul.com/}{\textbf{Azul}}""", plain.renderLatex(emphasized = true))
+        assertEquals("""\cvdslLink{https://www.azul.com/}{Azul}""", LatexValues.organization(plain))
         assertEquals(
             "<a href=\"https://www.azul.com/\" target=\"_blank\" rel=\"noopener\"><strong>Azul</strong></a>",
             plain.renderWeb(emphasized = true),

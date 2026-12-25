@@ -20,8 +20,9 @@ For a new model element:
    Read the rules for changes in [architecture.md](docs/architecture.md#the-contract)
    first, because templates of users depend on the names;
 4. add it to both `ContractSamples`: with all optional fields and with none;
-5. add a layout to `MarkdownLayouts`, and implement and register both web and
-   LaTeX renderers;
+5. add a layout to `MarkdownLayouts`, to `cvdsl.cls` and to the test template
+   `sidebar.cls`, and implement and register a web renderer. A new kind of value
+   also needs a function in `ValueFormat`;
 6. extend the simple example so the feature can be inspected manually;
 7. add focused model/DSL tests and assertions against every generated format;
 8. update README/API documentation and architecture notes. When
@@ -29,10 +30,10 @@ For a new model element:
    `build/contract.md`.
 
 For a new section type, update the sealed `Section` hierarchy, `SectionKind` and
-the exhaustive `Section.renderWith` dispatch. The build must never leave one output format
-silently unsupported. The exhaustive entry listing of `LayoutManifest` then
-requires its entries too; give their `cvdsl.cls` commands an optional
-page-mark key (see `\work`) so page rules can be verified.
+the exhaustive `Section.renderWith` dispatch. The build must never leave one
+output format silently unsupported. The exhaustive entry listing of `LayoutManifest` then
+requires its entries too; put `\cvdslMark` into their LaTeX layouts so page rules
+can be verified.
 
 For a Gradle plugin change, test extension defaults, task registration and at
 least one observable task behavior. Keep task inputs and outputs annotated so
@@ -48,14 +49,16 @@ lowest useful level:
 - integration tests for generated directory/file contracts;
 - Gradle plugin/task tests for build integration;
 - PDF tests that compile a CV with the real LuaLaTeX and read the text of the
-  PDF (`Cv.compilePdf` in `cv.testing`), for changes to `cvdsl.cls` or the
-  generated LaTeX;
+  PDF (`Cv.compilePdf` in `cv.testing`), for changes to `cvdsl.cls`,
+  `cvdsl-base.sty` or the generated LaTeX. Pass a `TestTemplate` to use another
+  template;
 - the `examples/simple` smoke build for the consumer experience.
 
 PDF tests are skipped when LuaLaTeX is not installed. The LaTeX job in CI sets
 `CV_DSL_REQUIRE_LATEX=true`, which makes them fail instead. It also uploads the
 PDF of the simple example, so reviewers can look at it. A new package in
-`cvdsl.cls` must be added to `.github/actions/setup-latex/packages.txt`.
+`cvdsl.cls` or `cvdsl-base.sty` must be added to
+`.github/actions/setup-latex/packages.txt`.
 
 Changes to the published artifacts (dependencies, plugin ids, POM, supported
 versions) are tested with `examples/published`, which resolves cv-dsl from a

@@ -25,8 +25,8 @@ internal object LatexText {
         is Plain -> escape(node.text)
         is Bold -> """\textbf{${render(node.content)}}"""
         is Italic -> """\emph{${render(node.content)}}"""
-        is Colored -> """\textcolor{${node.color.latexName}}{${render(node.content)}}"""
-        is Link -> """\link{${escapeUrl(node.url)}}{${render(node.content)}}"""
+        is Colored -> """\cvdslColored{${node.color.latexName}}{${render(node.content)}}"""
+        is Link -> """\cvdslLink{${escapeUrl(node.url)}}{${render(node.content)}}"""
         is NoWrap -> """\mbox{${render(node.content)}}"""
     }
 

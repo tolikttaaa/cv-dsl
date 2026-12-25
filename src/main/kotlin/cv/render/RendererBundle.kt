@@ -16,8 +16,9 @@ import cv.model.WorksSection
 /**
  * Complete set of renderers required by one output representation.
  *
- * Adding a new supported model type here makes both the web and LaTeX bundles
- * fail compilation until they provide an implementation.
+ * Adding a new supported model type here makes the web bundle fail compilation
+ * until it provides an implementation. LaTeX and Markdown do not use bundles:
+ * they show the objects of the [cv.contract.CvContract].
  */
 internal interface RendererBundle<C> : SectionRenderer<C> {
     val summarySectionRenderer: ElementRenderer<SummarySection, C>

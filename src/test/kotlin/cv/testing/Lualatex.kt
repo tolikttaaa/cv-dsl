@@ -37,18 +37,28 @@ internal object Lualatex {
      * A TeX error or an endless loop fails the test.
      */
     fun compile(directory: Path, file: String): String {
+        val (exitCode, output) = run(directory, file)
+        assertEquals(0, exitCode, output)
+        return output
+    }
+
+    /** Compiles [file] inside [directory] and returns the messages of all TeX errors. */
+    fun errors(directory: Path, file: String): List<String> =
+        run(directory, file).second.lines().filter { it.startsWith("! ") }.map { it.removePrefix("! ") }
+
+    private fun run(directory: Path, file: String): Pair<Int, String> {
         val log = directory.resolve("$file.output").toFile()
         val process = ProcessBuilder(executable(), "-interaction=nonstopmode", file)
             .directory(directory.toFile())
             .redirectErrorStream(true)
             .redirectOutput(log)
+            // TeX breaks longer lines, also inside a message.
+            .apply { environment()["max_print_line"] = "1000" }
             .start()
         val finished = process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)
         if (!finished) process.destroyForcibly()
         assertTrue(finished, "LuaLaTeX did not finish within $TIMEOUT_MINUTES minutes")
-        val output = log.readText()
-        assertEquals(0, process.exitValue(), output)
-        return output
+        return process.exitValue() to log.readText()
     }
 
     private fun isRunnable(executable: String): Boolean = runCatching {

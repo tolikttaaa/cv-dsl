@@ -3,7 +3,7 @@ package cv.model
 /**
  * Named colors available for [Colored] text.
  *
- * Each color carries both its LaTeX name (must be defined in `cvdsl.cls`)
+ * Each color carries both its LaTeX name (a template can define it, otherwise `cvdsl-base.sty` does)
  * and a CSS equivalent used by the web renderer.
  */
 enum class CvColor(val latexName: String, val css: String) {
@@ -27,8 +27,8 @@ enum class CvColor(val latexName: String, val css: String) {
  * - [Plain]: escaped text in both formats
  * - [Bold]: `\textbf` in LaTeX, `<strong>` in HTML
  * - [Italic]: `\emph` in LaTeX, `<em>` in HTML
- * - [Colored]: `\textcolor` in LaTeX, `<span style="color:…">` in HTML
- * - [Link]: `\link` in LaTeX, `<a href="…">` in HTML
+ * - [Colored]: `\cvdslColored` in LaTeX, `<span style="color:…">` in HTML
+ * - [Link]: `\cvdslLink` in LaTeX, `<a href="…">` in HTML
  * - [NoWrap]: `\mbox` in LaTeX, plain content in HTML
  */
 sealed interface Inline

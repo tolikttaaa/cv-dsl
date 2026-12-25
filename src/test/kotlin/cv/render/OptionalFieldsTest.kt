@@ -29,14 +29,14 @@ class OptionalFieldsTest {
     }
 
     @Test
-    fun `the LaTeX sources contain one command per tag`() {
+    fun `the LaTeX sources keep the tags apart`() {
         LatexRenderer.render(document, directory)
 
         val work = directory.resolve("sections/experience.tex").readText()
-        assertContains(work, """{\cvtag{Work chip} \cvtag{C, C++} \cvtag{CI/CD}}""")
-        assertContains(work, """{\cvtag{1} \cvtag{...} \cvtag{4} \cvtag{100\% \{safe\}}}""")
+        assertContains(work, """tags = {\cvdslItems{{Work chip}{C, C++}{CI/CD}}}""")
+        assertContains(work, """tags = {\cvdslItems{{1}{...}{4}{100\% \{safe\}}}}""")
         val projects = directory.resolve("sections/projects.tex").readText()
-        assertContains(projects, """{\cvtag{Project chip} \cvtag{Rust, Go} \cvtag{a...z}}""")
+        assertContains(projects, """tags = {\cvdslItems{{Project chip}{Rust, Go}{a...z}}}""")
     }
 
     @Test

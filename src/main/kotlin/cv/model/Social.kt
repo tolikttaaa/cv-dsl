@@ -4,9 +4,7 @@ package cv.model
  * A single contact / social entry shown in the CV header.
  *
  * Each variant knows only its raw value (a handle, a number, …); the renderers
- * derive the presentation from the type — the LaTeX renderer maps each variant
- * to the matching `cvdsl.cls` command (`\smartphone`, `\telegram`, …)
- * and the web renderer derives the icon, the display text, and the target URL.
+ * derive the icon, the display text and the target URL from the type.
  */
 sealed interface Social {
     /** Render targets this contact entry appears in. */

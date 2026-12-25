@@ -19,7 +19,7 @@ Kotlin DSL → immutable model → objects with named fields → template → ge
 | `cv.contract.check` | Sample CVs and the check that a template supports the contract | Output formats |
 | `cv.render` | Format contracts, dispatch and validation | Consumer content |
 | `cv.render.web` | Safe HTML and bundled browser assets | LaTeX behavior |
-| `cv.render.latex` | Escaped LaTeX and bundled class/fonts | Browser behavior |
+| `cv.render.latex` | The CV as escaped LaTeX data, `cvdsl-base.sty`, the built-in template and fonts | Browser behavior, layout in Kotlin |
 | `cv.render.markdown` | Escaped single-file Markdown document | HTML and LaTeX behavior |
 | `cv.layout` | PDF layout manifest, page marks and rule verification | LaTeX markup, Gradle lifecycle |
 | `cv.generation` | Output selection and consumer asset copying | Gradle lifecycle |
@@ -49,18 +49,57 @@ Changes to the contract follow these rules: an optional field or a new type keep
 `CvContract.VERSION`. Removing or renaming one, or making a field required,
 raises it.
 
-Markdown is built this way: `MarkdownTemplate` is the document and
-`MarkdownLayouts` has one layout per object type. LaTeX and HTML still read the
-model through `RendererBundle<C>` until
-[#26](https://github.com/tolikttaaa/cv-dsl/issues/26) and
-[#27](https://github.com/tolikttaaa/cv-dsl/issues/27) are done. For them,
-`Section.renderWith` dispatches every type of the sealed `Section`, so a new
-section type does not compile until both support it.
+How the formats use it:
+
+- **Markdown:** `MarkdownTemplate` is the document and `MarkdownLayouts` has one
+  layout per object type.
+- **LaTeX:** Kotlin code only writes the data. `LatexValues` implements
+  `ValueFormat`, which has one function per kind of value. The layouts are written
+  in LaTeX, see [LaTeX templates](#latex-templates).
+- **HTML** still reads the model through `RendererBundle<C>` until
+  [#27](https://github.com/tolikttaaa/cv-dsl/issues/27) is done.
+  `Section.renderWith` dispatches every type of the sealed `Section`, so a new
+  section type does not compile until the web page supports it.
 
 Element visibility is data, not renderer behavior: every section, entry and
 contact carries a `RenderScope` (allow-list plus deny-list of `RenderTarget`s,
 defaulting to "everywhere"). `Cv.visibleTo(target)` prunes the model once
 before rendering, so layouts never need to consult scopes.
+
+## LaTeX templates
+
+The generated sources contain objects with named fields and no layout:
+
+```latex
+\cvdslObject{experience/1}{work}{
+  role = {Mathematician},
+  company = {\cvdslLink{https://example.com}{Analytical Engines}},
+  dates = {1842 – 1843},
+  tags = {\cvdslItems{{Algorithms}{Mathematics}}},
+}
+```
+
+| File | Content |
+|---|---|
+| `cv.tex` | The document class, the settings of the PDF, the document fields, the contacts and the order of the sections |
+| `sections/<id>.tex` | One section with its objects |
+| `cvdsl-base.sty` | The contract in LaTeX: stores the data, runs the layouts, records page marks and reports errors. Its header documents all commands for templates |
+| `cvdsl.cls` | The built-in template. It uses only the documented commands |
+
+- A template is a document class. It defines a layout for the document, for the
+  sections and for every object type, and it can place sections in any order.
+- Every command of cv-dsl starts with `\cvdsl`, so it cannot clash with another
+  class. Besides them, the sources use only standard LaTeX and the icons of
+  `fontawesome5`.
+- Mistakes stop the build with a message: a type without a layout, a section that
+  the template neither shows nor omits with `\cvdslOmitSection`, or a template for
+  another version of the contract. Fields that a template does not use are not a
+  mistake.
+- The base size, the photo size and the hyphenation are settings and not part of
+  the contract, because they matter only for the PDF. A template can ignore them.
+
+`LatexContractTest` compiles the samples with `cvdsl.cls` and with `sidebar.cls`,
+a test template that shares nothing with it.
 
 ## Generated files
 
@@ -80,10 +119,11 @@ against the compiled PDF in three steps:
 1. `LatexRenderer` writes `layout.tsv` next to the sources: every tracked
    element with its key, label and rule. Section keys are their ids; entry
    keys extend them (`experience/2`), so an element's pages include its
-   entries' pages. `LatexRenderContext` hands each renderer its key.
-2. `cvdsl.cls` records `mark <key> <page>` lines in `cv.pagemarks` while the
-   PDF is shipped out (`\cvpagemark`, via the optional first argument of
-   `\sectionTitle` and every entry command), followed by the page count.
+   entries' pages. The sources pass the same keys to `\cvdslSection` and
+   `\cvdslObject`.
+2. `cvdsl-base.sty` records `mark <key> <page>` lines in `cv.pagemarks` while the
+   PDF is shipped out, followed by the page count. The template puts `\cvdslMark`
+   into its layouts, so the rules work with every template that does.
 3. `CompileCvPdfTask` combines both into a `PdfLayoutReport`, writes
    `cv-layout.txt` and fails on any violated rule.
 

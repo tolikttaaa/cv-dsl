@@ -1,7 +1,7 @@
 package cv.layout
 
 /**
- * Pages recorded by `\cvpagemark` while LuaLaTeX shipped out the document,
+ * Pages recorded by `\cvdslMark` while LuaLaTeX shipped out the document,
  * parsed from `<jobname>.pagemarks`.
  *
  * @property pageCount Total number of pages, or `null` when the document did

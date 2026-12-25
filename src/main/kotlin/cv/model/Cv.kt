@@ -19,7 +19,7 @@ data class Photo(
  * consumed by the renderers in `cv.render`. The model is renderer-agnostic:
  * it carries no LaTeX or HTML specifics beyond the [Section.icon] names.
  *
- * @property firstName Given name in the display case (the LaTeX renderer uppercases it for the header).
+ * @property firstName Given name in the display case (the built-in LaTeX template shows it in capitals).
  * @property lastName Family name in the display case.
  * @property tagline Short professional title shown under the name.
  * @property photo Profile photo; `null` renders the header without one.

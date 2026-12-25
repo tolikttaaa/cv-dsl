@@ -1,20 +1,13 @@
 %% ============================================================================
-%% cvdsl.cls — CV document class for the cv-dsl LaTeX renderer
+%% cvdsl.cls — the built-in LaTeX template of cv-dsl
 %%
-%% Ships as a bundled resource of the cv-dsl library; LatexRenderer extracts it
-%% (together with the fonts/ directory) next to the generated sources and emits
-%% documents targeting the commands defined here. The public surface consumed
-%% by the renderer is:
+%% The look of the generated CV, written as a template on top of the contract in
+%% cvdsl-base.sty. It uses only the commands that are documented there, so any
+%% other class can replace it. LatexRenderer writes both files and the fonts/
+%% directory next to the generated sources.
 %%
-%%   header:    \name \tagline \photo \socialinfo \makecvheader \makecvfooter
-%%   sections:  \sectionTitle + the summary / works / projects / keywords /
-%%              education / referees environments and their entry commands
-%%   inline:    \link (colored hyperlink), \cvtag (rounded keyword chip)
-%%   layout:    \cvfontsize (base font size), \cvpagemark (page bookkeeping)
-%%
-%% \sectionTitle and every entry command take an optional first argument: the
-%% page-mark key of the element. When present, the pages the element lands on
-%% are recorded in <jobname>.pagemarks so the build can verify layout rules.
+%% A class that loads this one can replace single layouts, for example with
+%% \cvdslObjectLayout{work}{…}.
 %%
 %% Class options:
 %%   green | red | indigo | orange  – accent color themes
@@ -26,7 +19,7 @@
 %%   showLinks                      – draw the default hyperlink borders
 %% ============================================================================
 
-\ProvidesClass{cvdsl}[2026/07/07 CV class for the cv-dsl generator]
+\ProvidesClass{cvdsl}[2026/12/25 Built-in template of cv-dsl]
 
 % Letter paper matches the fixed layout lengths used below.
 \LoadClass[letterpaper]{article}
@@ -50,7 +43,7 @@
 
 \RequirePackage[english]{babel}               % hyphenation patterns, dates
 \RequirePackage{fontspec}                     % OpenType fonts (LuaLaTeX)
-\RequirePackage{scrextend}                    % \changefontsizes for \cvfontsize (before hyperref)
+\RequirePackage{scrextend}                    % \changefontsizes (before hyperref)
 \RequirePackage{parskip}                      % paragraph spacing instead of indent
 \RequirePackage[dvipsnames]{xcolor}           % named colors + color mixing
 \RequirePackage[margin=1.5cm]{geometry}       % page margins
@@ -61,9 +54,12 @@
 \RequirePackage{longtable}                    % section body containers
 \RequirePackage{tabularx}                     % full-width skills table
 \RequirePackage{etoolbox}                     % \ifundef / \ifdef option tests
-\RequirePackage{tikz}                         % \cvtag chips
+\RequirePackage{tikz}                         % \cv@tag chips
 \RequirePackage{graphicx}                     % profile photo
 \RequirePackage{fancyhdr}                     % footer (name / page number)
+\RequirePackage{cvdsl-base}                   % data and layouts of the contract
+
+\cvdslTemplate{cvdsl}{1}
 
 %% ─── Accent color ───────────────────────────────────────────────────────────
 %% One base color selected by the theme options (default: indigo-ish navy);
@@ -97,7 +93,7 @@
 \fi
 
 %% ─── Page style ─────────────────────────────────────────────────────────────
-%% Empty header, footer filled by \makecvfooter.
+%% Empty header, footer filled by the document layout.
 
 \fancyhf{}
 \fancyhfoffset{0em}
@@ -134,164 +130,113 @@
     ItalicFont = SourceSansPro-LightIt]
 }
 
-% \cvfontsize{size} — base font size, e.g. 9.5pt (preamble only; default 10pt).
-% Every other size (\small, \Large, keyword chips, …) scales with it. The
-% paragraph skip is recomputed because parskip derived it from the old size.
-\newcommand*{\cvfontsize}[1]{%
-  \changefontsizes{#1}%
-  \setlength{\parskip}{0.5\baselineskip plus 2pt}%
+% The base font size, 10pt unless the CV sets another one. Every other size
+% (\small, \Large, tags, …) scales with it. The paragraph skip is recomputed
+% because parskip derived it from the old size.
+\cvdslOnSettings{%
+  \cvdslIfSetting{fontSize}{%
+    \changefontsizes{\cvdslSetting{fontSize}}%
+    \setlength{\parskip}{0.5\baselineskip plus 2pt}%
+  }{}%
 }
-\@onlypreamble\cvfontsize
-
-%% ─── Page marks ─────────────────────────────────────────────────────────────
-%% \cvpagemark{key} writes "mark <key> <page>" to <jobname>.pagemarks when the
-%% page holding it is shipped out, so the page number is final. The file ends
-%% with "pages <total>". Marks are placed inside the boxes of an element (never
-%% as leading items of a [t] minipage, which would shift its baseline) or right
-%% after a section title, followed by \nobreak, so they add no breakpoints.
-
-\newwrite\cv@pagemarks
-\AtBeginDocument{\immediate\openout\cv@pagemarks=\jobname.pagemarks\relax}
-\AtEndDocument{%
-  \clearpage
-  \immediate\write\cv@pagemarks{pages \the\numexpr\value{page}-1\relax}%
-  \immediate\closeout\cv@pagemarks
-}
-
-\newcommand*{\cvpagemark}[1]{\write\cv@pagemarks{mark #1 \the\c@page}}
-
-% \cv@mark{key} — \cvpagemark for a possibly empty optional key; \unskip keeps a
-% trailing space of the preceding text from ending up in front of the mark.
-\newcommand*{\cv@mark}[1]{\ifblank{#1}{}{\unskip\cvpagemark{#1}}}
-%% ─── Icon aliases ───────────────────────────────────────────────────────────
-%% Semantic names for the FontAwesome glyphs used by the contact and referee
-%% commands, so a glyph can be swapped in one place.
-
-\newcommand{\mailSymbol}    {\faAt}
-\newcommand{\chatSymbol}    {\faPaperPlane}
-\newcommand{\locationSymbol}{\faMapMarked}
-\newcommand{\linkedinSymbol}{\faLinkedin}
-\newcommand{\leetcodeSymbol}{\faLink}
-\newcommand{\mobileSymbol}  {\faMobile}
-\newcommand{\githubSymbol}  {\faGithub}
-\newcommand{\gitlabSymbol}  {\faGitlab}
-\newcommand{\bitbucketSymbol}{\faBitbucket}
 
 %% ─── Inline helpers ─────────────────────────────────────────────────────────
 
-% \link{url}{label} — hyperlink typeset in the theme link color. The color is
-% scoped to the label: a trailing \color{…} would swallow the space after the
-% link and reset the surrounding text to black.
-\newcommand\link[2]{\textcolor{linkcolor}{\href{#1}{#2}}}
+% Links have the theme link color. The color is scoped to the text: a trailing
+% \color{…} would swallow the space after the link and reset the surrounding
+% text to black.
+\RenewDocumentCommand\cvdslLink{m +m}{\textcolor{linkcolor}{\href{#1}{#2}}}
 
-% \cvtag{text} — small rounded-corner chip used for technology keywords.
-\newcommand{\cvtag}[1]{%
+% \cv@tag{text} — small rounded-corner chip.
+\newcommand{\cv@tag}[1]{%
   \tikz[baseline]\node[anchor=base, draw=darkGrey!70, rounded corners=0.5ex,
     inner xsep=1ex, inner ysep=0.55ex, text height=1.3ex, text depth=.25ex]{#1};%
 }
 
-%% ─── Contact commands ───────────────────────────────────────────────────────
-%% Building blocks: icon + text, optionally wrapped in a hyperlink. Each entry
-%% is an unbreakable box so the contact rows wrap only between entries.
+% The tags of an entry. They must not be joined and split again: a tag can
+% contain a comma or "...".
+\newcommand\cv@tags{\cvdslFieldItems{tags}{\cv@tag}{ }}
 
-\newcommand{\socialtext}[2]{\mbox{\textcolor{symbolcolor}{#1}\hspace{0.5em}#2\hspace{1em}}}
-\newcommand{\sociallink}[3]{\mbox{\textcolor{symbolcolor}{#1}\hspace{0.5em}\link{#2}{#3}\hspace{1em}}}
+% \cv@emptyline — the space below a box that takes the whole line.
+\newcommand\cv@emptyline{\linebreak\null}
 
-\newcommand*{\address}   [1]{\socialtext{\locationSymbol}{#1}}
-\newcommand*{\smartphone}[1]{\socialtext{\mobileSymbol}{#1}}
-\newcommand*{\email}     [1]{\sociallink{\mailSymbol}{mailto:#1}{#1}}
-\newcommand*{\linkedin}  [1]{\sociallink{\linkedinSymbol}{https://www.linkedin.com/in/#1}{linkedin.com/in/#1}}
-\newcommand*{\github}    [1]{\sociallink{\githubSymbol}{https://github.com/#1}{github.com/#1}}
-\newcommand*{\telegram}  [1]{\sociallink{\chatSymbol}{https://t.me/#1}{t.me/#1}}
-\newcommand*{\leetcode}  [1]{\sociallink{\leetcodeSymbol}{https://leetcode.com/u/#1}{leetcode.com/u/#1}}
+%% ─── Contacts ───────────────────────────────────────────────────────────────
+%% The header and the referees show contacts differently, so the layout is a
+%% macro that the referee layout replaces.
 
-%% ─── Header metadata ────────────────────────────────────────────────────────
-%% Setters called in the preamble; \makecvheader renders from the stored values.
+\cvdslObjectLayout{contact}{\cv@contact}
 
-% \name{first}{last}
-\newcommand*{\name}[2]{\def\@firstname{#1}\def\@lastname{#2}}
+\newcommand\cv@contacticon{\textcolor{symbolcolor}{\cvdslIcon{\cvdslField{kind}}}}
 
-% \tagline{professional title}
-\newcommand*{\tagline}[1]{\def\@tagline{#1}}
+% Header: an unbreakable box, so the rows wrap only between contacts.
+\newcommand\cv@contact{%
+  \mbox{\cv@contacticon\hspace{0.5em}%
+    \cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{\cvdslField{text}}}{\cvdslField{text}}\hspace{1em}}%
+}
 
-% \photo{diameter}{file} — profile photo and the column width reserved for it.
-\newcommand*{\photo}[2]{\def\@photo{#2}\def\@photodiameter{#1}}
-
-% \socialinfo{rows} — contact entries, rows separated with \\.
-\newcommand{\socialinfo}[1]{\def\@socialinfo{#1}}
-
-%% ─── Header rendering ───────────────────────────────────────────────────────
+%% ─── Header ─────────────────────────────────────────────────────────────────
 
 % First name in accent color, last name additionally bold small-caps.
-\newcommand\user[2]{\color{accentcolor}{\LARGE #1 \textsc{\textbf{#2}}}\color{Black}}
+\newcommand\cv@name{%
+  \color{accentcolor}{\LARGE \MakeUppercase{\cvdslDocumentField{firstName}}
+    \textsc{\textbf{\MakeUppercase{\cvdslDocumentField{lastName}}}}}\color{Black}%
+}
 
 % Tagline: centered banner by default, inline line in the alternative header.
-\newcommand\resumetitle[1]{%
+\newcommand\cv@tagline{%
   \ifundef{\@alternative}{%
-    \par{\bigskip\center{\Large\color{accentcolor}\textbf{#1}\color{Black}}\par}\bigskip
+    \par{\bigskip\center{\Large\color{accentcolor}\textbf{\cvdslDocumentField{tagline}}\color{Black}}\par}\bigskip
   }{%
-    \color{accentcolor}\textbf{\large{#1}}\color{black}%
+    \color{accentcolor}\textbf{\large{\cvdslDocumentField{tagline}}}\color{black}%
   }%
 }
 
-\newcommand\idphoto{%
-  \includegraphics[width=\linewidth]{\@photo}%
+\newcommand\cv@contactrows{\small{\cvdslUseContacts{ }{\\}}}
+
+% \cv@besidephoto{text} — the text, and the photo (if there is one) in a
+% right-hand column of its own width.
+\newcommand\cv@besidephoto[1]{%
+  \cvdslIfDocumentField{photo}{%
+    \begin{minipage}{\dimexpr\linewidth-\cvdslSetting{photoSize}-2em}#1\end{minipage}%
+    \begin{minipage}{\cvdslSetting{photoSize}}%
+      \includegraphics[width=\linewidth]{\cvdslDocumentField{photo}}%
+    \end{minipage}%
+  }{%
+    \begin{minipage}{\linewidth}#1\end{minipage}%
+  }%
 }
 
-% \makecvheader — name, tagline and contacts, with the photo (when set) in a
-% right-hand column of \@photodiameter width. Two layouts, see the
-% `alternative' class option.
-\newcommand*{\makecvheader}{%
+% Name, tagline and contacts. Two layouts, see the `alternative' class option.
+\newcommand\cv@header{%
   \ifundef{\@alternative}{%
-    \ifundef{\@photodiameter}{%
-      \begin{minipage}{\linewidth}%
-    }{%
-      \begin{minipage}{\dimexpr\linewidth-\@photodiameter-2em}%
-    }%
-    \color{accentcolor}\user{\@firstname}{\@lastname}\color{black}\\
-    \small{\@socialinfo}
-    \end{minipage}%
-    \ifdef{\@photodiameter}{%
-      \begin{minipage}{\@photodiameter}\idphoto\end{minipage}%
-    }{}%
-    \resumetitle{\@tagline}%
+    \cv@besidephoto{\color{accentcolor}\cv@name\color{black}\\\cv@contactrows}%
+    \cv@tagline
   }{%
-    \ifundef{\@photodiameter}{%
-      \begin{minipage}{\linewidth}%
-    }{%
-      \begin{minipage}{\dimexpr\linewidth-\@photodiameter-2em}%
-    }%
-    \user{\@firstname}{\@lastname}\\
-    \resumetitle{\@tagline}
-    \smallskip\\
-    \small{\@socialinfo}
-    \end{minipage}%
-    \ifdef{\@photodiameter}{%
-      \begin{minipage}{\@photodiameter}\idphoto\end{minipage}%
-    }{}%
+    \cv@besidephoto{\cv@name\\\cv@tagline\smallskip\\\cv@contactrows}%
     \bigskip
+    \cvdslIfDocumentField{photo}{}{\cv@emptyline}%
   }%
 }
 
-% \makecvfooter{left}{center}{right}
-\newcommand*{\makecvfooter}[3]{%
-  \fancyfoot{}
-  \fancyfoot[L]{#1}
-  \fancyfoot[C]{#2}
-  \fancyfoot[R]{#3}
+\cvdslDocumentLayout{%
+  \fancyfoot[C]{\textsc{\cvdslDocumentField{footer}}}%
+  \fancyfoot[R]{\thepage}%
+  \cv@header\par
+  \cvdslUseRemainingSections
 }
 
 %% ─── Section title ──────────────────────────────────────────────────────────
 
-% \sectionTitle[key]{title}{\faIcon} — accent-colored icon + small-caps title;
-% the PDF bookmark gets the plain text. The optional key marks the title page.
-\newcommand\sectionTitle[3][]{%
-  \section{\texorpdfstring{\color{accentcolor}#3\enspace\textsc{#2}}{#2}}%
-  \ifblank{#1}{}{\cvpagemark{#1}\nobreak}%
+% Accent-colored icon + small-caps title; the PDF bookmark gets the plain text.
+\newcommand\cv@sectiontitle{%
+  \section{\texorpdfstring
+    {\color{accentcolor}\cvdslSectionField{icon}\enspace\textsc{\cvdslSectionField{title}}}
+    {\cvdslSectionField{title}}}%
+  \cvdslMark\nobreak
 }
 
 %% ─── Section body layout ────────────────────────────────────────────────────
-%% Every prose section (summary, works, projects, education) is a single-column
+%% Every section except skills and references is a single-column
 %% longtable whose rows are minipages of width \linewidth - 1.5em. longtable
 %% centers its content, which gives all these sections one common left edge —
 %% keep that invariant when adding new section types.
@@ -312,74 +257,54 @@
   }
 \ExplSyntaxOff
 
+\cvdslSectionLayout{*}{%
+  \cv@sectiontitle
+  \begin{longtable}{l}\cvdslObjects\end{longtable}%
+}
+
 %% ─── Summary ────────────────────────────────────────────────────────────────
 
-\newenvironment{summary}{%
-  \begin{longtable}{l}%
-}{%
-  \end{longtable}%
+\cvdslObjectLayout{summary}{%
+  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}\cvdslField{description}\cvdslMark\end{minipage}\\*%
 }
 
-% \summaryText[key]{text}
-\newcommand\summaryText[2][]{%
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}#2\cv@mark{#1}\end{minipage}\\*%
-}
-
-%% ─── Keywords (skills table) ────────────────────────────────────────────────
+%% ─── Skills ─────────────────────────────────────────────────────────────────
 %% Categories right-aligned at their natural width; the values column takes
 %% the rest of the line at any font size.
 
-\newenvironment{keywords}{%
+\cvdslSectionLayout{skills}{%
+  \cv@sectiontitle
   \renewcommand{\arraystretch}{1.1}%
-  \tabularx{\linewidth}{r X}%
-}{%
-  \endtabularx
+  \begin{tabularx}{\linewidth}{r X}\cvdslObjects\end{tabularx}%
+  \cv@emptyline
 }
 
-% \keywordsentry[key]{category}{comma-separated values}
-\newcommand\keywordsentry[3][]{\textbf{#2} & #3\cv@mark{#1}\\}
-
-%% ─── Tags ───────────────────────────────────────────────────────────────────
-%% The renderer writes one \cvtag per tag. A joined list must not be split here:
-%% \foreach reads commas as separators and "..." as a range. Without tags, the
-%% entry ends with an empty line of the chip size, like an entry with tags.
+\cvdslObjectLayout{skill}{\textbf{\cvdslField{category}} & \cvdslField{skills}\cvdslMark\\}
 
 %% ─── Works (experience / teaching) ──────────────────────────────────────────
+%% Header line: bold role, small-caps company, location — dates flushed right.
+%% It is glued to the body row; breaks happen between entries. Without tags, the
+%% entry ends with an empty line of their size, like an entry with tags.
 
-\newenvironment{works}{%
-  \begin{longtable}{l}%
-}{%
-  \end{longtable}%
-}
-
-% \work[key]{role}{company}{location}{dates}{description}{chips}
-% Header line: bold role, small-caps company, location — dates flushed right.
-% The location and the chips may be empty.
-% The header row is glued to the body row; breaks happen between entries.
-\newcommand\work[7][]{%
+\cvdslObjectLayout{work}{%
   \noindent
-  \makebox[\dimexpr(\linewidth) - 1.5em][l]{\cv@mark{#1}\textbf{#2, \textsc{#3}\ifblank{#4}{}{, #4}}\hfill\textbf{#5}}\\*
+  \makebox[\dimexpr(\linewidth) - 1.5em][l]{\cvdslMark
+    \textbf{\cvdslField{role}, \textsc{\cvdslField{company}}\cvdslIfField{location}{, \cvdslField{location}}{}}%
+    \hfill\textbf{\cvdslField{dates}}}\\*
   \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \begin{minipage}[t]{\dimexpr(\linewidth)}#6\end{minipage}%
-    \ifblank{#7}{\footnotesize}{\\\footnotesize#7}\cv@mark{#1}\\
+    \begin{minipage}[t]{\dimexpr(\linewidth)}\cvdslField{description}\end{minipage}%
+    \cvdslIfField{tags}{\\\footnotesize\cv@tags}{\footnotesize}\cvdslMark\\
   \end{minipage}\\%
 }
 
 %% ─── Projects ───────────────────────────────────────────────────────────────
 
-\newenvironment{projects}{%
-  \begin{longtable}{l}%
-}{%
-  \end{longtable}%
-}
-
-% \project[key]{name}{company}{dates}{description}{chips}
-% The company, the dates and the chips may be empty.
-\newcommand\project[6][]{%
+\cvdslObjectLayout{project}{%
   \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \textbf{\textsc{#2}}\ifblank{#3}{}{, #3}\hfill\textbf{#4}\smallskip\\
-    #5\par
-    \ifblank{#6}{\cv@mark{#1}\footnotesize\mbox{}}{\smallskip\footnotesize#6\cv@mark{#1}\\}%
+    \textbf{\textsc{\cvdslField{name}}}\cvdslIfField{company}{, \textbf{\cvdslField{company}}}{}%
+    \hfill\textbf{\cvdslField{dates}}\smallskip\\
+    \cvdslField{description}\par
+    \cvdslIfField{tags}{\smallskip\footnotesize\cv@tags\cvdslMark\\}{\cvdslMark\footnotesize\mbox{}}%
   \end{minipage}\\%
 }
 
@@ -391,16 +316,14 @@
 \newlength{\educolumn}
 \AtBeginDocument{\settowidth{\educolumn}{\textbf{0000 – 0000}}}
 
-\newenvironment{education}{%
-  \begin{longtable}{l}%
-}{%
-  \end{longtable}%
-}
-
-% \educationentry[key]{years}{description}
-\newcommand\educationentry[3][]{%
-  \begin{minipage}[t]{\educolumn}\raggedleft\textbf{#2}\end{minipage}\hspace{1em}%
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em - \educolumn - 1em}#3\cv@mark{#1}\end{minipage}\\%
+\cvdslObjectLayout{education}{%
+  \begin{minipage}[t]{\educolumn}\raggedleft\textbf{\cvdslField{dates}}\end{minipage}\hspace{1em}%
+  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em - \educolumn - 1em}%
+    \cvdslField{degree}%
+    \cvdslIfField{institution}{: \textbf{\cvdslField{institution}}}{}%
+    \cvdslIfField{location}{\cvdslIfField{institution}{, }{: }\cvdslField{location}}{}%
+    \cvdslMark
+  \end{minipage}\\%
 }
 
 %% ─── Referees ───────────────────────────────────────────────────────────────
@@ -412,35 +335,57 @@
 \newlength{\cv@refereegap}
 \newlength{\cv@refereewidth}
 
-\newenvironment{referees}{%
+\cvdslSectionLayout{references}{%
+  \cv@sectiontitle
   \par\nobreak\vskip\LTpre\nointerlineskip
   \parskip\z@
   \leftskip0.75em
   \cv@refereecolumn\z@
   \cv@refereegap2em
   \cv@refereewidth\dimexpr(\linewidth - 1.5em - 2\cv@refereegap)/3\relax
-}{%
+  \cvdslObjects
   \par\vskip\LTpost
 }
 
-% \refereecontact{icon}{url}{text} — one contact of a referee; the url may be empty.
-% All icons take the same width, so that the texts start at the same position.
-\newcommand*\refereecontact[3]{%
-  \cv@setaddress{#3}%
-  \hangindent1.6em\hangafter\@ne
-  \hyphenpenalty\@M
-  \makebox[1.6em][l]{\makebox[1.2em]{\textcolor{symbolcolor}{#1}}}%
-  \ifblank{#2}{\cv@address}{\link{#2}{\cv@address}}\par
+\cvdslObjectLayout{referee}{%
+  \ifnum\cv@refereecolumn=3
+    \par\vskip\bigskipamount
+    \cv@refereecolumn\z@
+  \fi
+  \ifnum\cv@refereecolumn>\z@\hspace{\cv@refereegap}\fi
+  \advance\cv@refereecolumn\@ne
+  \begin{minipage}[t]{\cv@refereewidth}
+    \raggedright
+    \let\cv@contact\cv@refereecontact
+    \strut\textbf{\cvdslField{name}}\cvdslMark\par
+    \small
+    \cvdslIfField{role}{\emph{\cvdslField{role}}\par}{}%
+    \cvdslIfField{company}
+      {\textsc{\cvdslField{company}}\cvdslIfField{dates}{, \cvdslField{dates}}{}\par}
+      {\cvdslIfField{dates}{\cvdslField{dates}\par}{}}%
+    \cvdslIfField{contacts}{\smallskip\cvdslField{contacts}}{}%
+  \end{minipage}%
+  \ignorespaces
 }
 
-% \cv@setaddress{text} — stores a contact in \cv@address. If it is too long for
-% one line, it can continue on the next one: best after "@" or "/", then after
-% ".", and only if there is no other way after any character. There is never a
-% hyphen, because it would change the address.
+% A contact of a referee is a paragraph. All icons take the same width, so that
+% the texts start at the same position.
+\newcommand\cv@refereecontact{%
+  \cvdslGetField{text}{\cv@address}%
+  \cv@fitaddress
+  \hangindent1.6em\hangafter\@ne
+  \hyphenpenalty\@M
+  \makebox[1.6em][l]{\makebox[1.2em]{\cv@contacticon}}%
+  \cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{\cv@address}}{\cv@address}\par
+}
+
+% \cv@fitaddress — if \cv@address is too long for one line, it can continue on
+% the next one: best after "@" or "/", then after ".", and only if there is no
+% other way after any character. There is never a hyphen, because it would change
+% the address.
 \ExplSyntaxOn
-\cs_new_protected:Npn \cv@setaddress #1
+\cs_new_protected:Npn \cv@fitaddress
   {
-    \tl_set:Nn \cv@address {#1}
     \hbox_set:Nn \l_tmpa_box { \cv@address }
     \dim_compare:nNnT { \box_wd:N \l_tmpa_box } > { \linewidth - 1.6em }
       {
@@ -450,23 +395,3 @@
       }
   }
 \ExplSyntaxOff
-
-% \referee[key]{name}{role}{company}{period}{contacts}
-% Everything but the name may be empty. The contacts are \refereecontact commands.
-\newcommand*\referee[6][]{%
-  \ifnum\cv@refereecolumn=3
-    \par\vskip\bigskipamount
-    \cv@refereecolumn\z@
-  \fi
-  \ifnum\cv@refereecolumn>\z@\hspace{\cv@refereegap}\fi
-  \advance\cv@refereecolumn\@ne
-  \begin{minipage}[t]{\cv@refereewidth}
-    \raggedright
-    \strut\textbf{#2}\cv@mark{#1}\par
-    \small
-    \ifblank{#3}{}{\emph{#3}\par}%
-    \ifblank{#4#5}{}{\textsc{#4}\ifblank{#4}{}{\ifblank{#5}{}{, }}#5\par}%
-    \ifblank{#6}{}{\smallskip#6}%
-  \end{minipage}%
-  \ignorespaces
-}

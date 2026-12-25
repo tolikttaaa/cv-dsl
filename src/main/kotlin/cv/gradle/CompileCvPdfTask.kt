@@ -64,12 +64,14 @@ abstract class CompileCvPdfTask : DefaultTask() {
                 .directory(latexDir)
                 .redirectOutput(log)
                 .redirectErrorStream(true)
+                // TeX breaks longer lines, also inside an error message.
+                .apply { environment()["max_print_line"] = "1000" }
                 .start()
                 .waitFor()
             if (exitCode != 0) {
-                throw GradleException(
-                    "LuaLaTeX pass ${pass + 1} failed with exit code $exitCode. See $log",
-                )
+                val reason = log.useLines { lines -> lines.firstOrNull { it.startsWith(ERROR_PREFIX) } }
+                    ?.let { ": ${it.removePrefix(ERROR_PREFIX)}" } ?: " with exit code $exitCode."
+                throw GradleException("LuaLaTeX pass ${pass + 1} failed$reason See $log")
             }
         }
         logger.lifecycle("Compiled ${pdfFile.get().asFile}")
@@ -111,5 +113,6 @@ abstract class CompileCvPdfTask : DefaultTask() {
 
     private companion object {
         const val PASSES = 2
+        const val ERROR_PREFIX = "! "
     }
 }
