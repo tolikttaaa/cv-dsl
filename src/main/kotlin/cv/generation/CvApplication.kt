@@ -61,7 +61,11 @@ class CvApplication(
         generateInto(root.resolve(DEFAULT_BUILD_DIRECTORY), target)
     }
 
-    /** Generates [target] into one subdirectory of [buildDirectory] per format, such as `latex`. */
+    /**
+     * Generates [target] into one subdirectory of [buildDirectory] per format,
+     * such as `latex`. Files that an earlier run created there and this one does
+     * not are removed; files that were added by hand stay.
+     */
     fun generateInto(buildDirectory: Path, target: GenerationTarget = GenerationTarget.All) {
         target.formats.forEach { format ->
             generateFormat(buildDirectory.toAbsolutePath().normalize(), format)
@@ -71,13 +75,16 @@ class CvApplication(
     private fun generateFormat(buildDirectory: Path, format: RenderFormat) {
         val formatName = format.directoryName
         val outputDirectory = buildDirectory.resolve(formatName)
-        CvRendererFactory.create(format).render(cv, outputDirectory)
-        cv.photo?.let { photo ->
-            val photoTarget = outputDirectory.resolve(photo.file).normalize()
-            require(photoTarget.startsWith(outputDirectory)) {
-                "CV asset path must remain inside the $formatName output directory: ${photo.file}"
+        val listFile = buildDirectory.resolve(GeneratedFiles.listFileName(formatName))
+        GeneratedFiles(outputDirectory, listFile).replace { directory ->
+            CvRendererFactory.create(format).render(cv, directory)
+            cv.photo?.let { photo ->
+                val photoTarget = directory.resolve(photo.file).normalize()
+                require(photoTarget.startsWith(directory)) {
+                    "CV asset path must remain inside the $formatName output directory: ${photo.file}"
+                }
+                assetSource.copy(photo.file, photoTarget)
             }
-            assetSource.copy(photo.file, photoTarget)
         }
         report("Generated ${format.displayName} sources in $outputDirectory")
     }
