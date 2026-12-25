@@ -1,0 +1,11 @@
+# TeX Live packages that cvdsl.cls needs in addition to the basic scheme.
+scheme-basic
+enumitem
+fontawesome5
+fontspec
+koma-script    # scrextend
+luatexbase
+parskip
+pgf            # tikz
+titlesec
+xcolor

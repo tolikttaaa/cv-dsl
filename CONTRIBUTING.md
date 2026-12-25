@@ -41,7 +41,15 @@ lowest useful level:
 - renderer tests for exact fragments and edge cases;
 - integration tests for generated directory/file contracts;
 - Gradle plugin/task tests for build integration;
+- PDF tests that compile a CV with the real LuaLaTeX and read the text of the
+  PDF (`Cv.compilePdf` in `cv.testing`), for changes to `cvdsl.cls` or the
+  generated LaTeX;
 - the `examples/simple` smoke build for the consumer experience.
+
+PDF tests are skipped when LuaLaTeX is not installed. The LaTeX job in CI sets
+`CV_DSL_REQUIRE_LATEX=true`, which makes them fail instead. It also uploads the
+PDF of the simple example, so reviewers can look at it. A new package in
+`cvdsl.cls` must be added to `.github/actions/setup-latex/packages.txt`.
 
 Changes to the published artifacts (dependencies, plugin ids, POM, supported
 versions) are tested with `examples/published`, which resolves cv-dsl from a
@@ -68,6 +76,13 @@ Generated output is test evidence, not source: do not commit `build/` files.
 When markup changes intentionally, assert semantic anchors rather than copying
 an entire brittle document snapshot.
 
+## Version
+
+Every pull request for an issue raises the patch number of `cv-dsl` in
+`gradle/libs.versions.toml`, for example from `0.4.1-SNAPSHOT` to
+`0.4.2-SNAPSHOT`. These versions are not released. See
+[releasing.md](docs/releasing.md) for when a release is made.
+
 ## Pull request checklist
 
 - [ ] Public behavior and compatibility impact are described.
@@ -75,4 +90,5 @@ an entire brittle document snapshot.
 - [ ] Tests reproduce the change and coverage remains above the gate.
 - [ ] The simple example still generates and demonstrates new public behavior.
 - [ ] README, KDoc, architecture and release notes are updated as needed.
+- [ ] The unreleased version is raised.
 - [ ] `./gradlew clean check` and the example smoke build pass locally.

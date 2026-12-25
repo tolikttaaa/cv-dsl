@@ -85,4 +85,5 @@ are copied only beneath their selected output directory.
 
 External tools are intentionally kept at the edge: only PDF compilation needs
 LuaLaTeX, and only local preview needs the JDK's `jwebserver`. Unit and web
-generation tests do not depend on either process.
+generation tests do not depend on either process. Tests that compile a PDF are
+skipped without LuaLaTeX, except in the LaTeX job of CI.

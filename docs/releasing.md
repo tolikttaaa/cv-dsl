@@ -3,6 +3,18 @@
 The repository uses semantic versions, conventional commits and Release
 Please. Normal releases do not require a developer to create tags manually.
 
+## When to release
+
+Every merged issue raises the patch number of the unreleased version in
+`gradle/libs.versions.toml`. It is not released: the Release Please PR stays
+open and collects the changes.
+
+A minor version is released when a block of the
+[roadmap](https://github.com/tolikttaaa/cv-dsl/issues/46) is done. Release
+Please proposes the version from the commit types, so a block without `feat:`
+commits needs the footer `Release-As: X.Y.0` in its last commit. An urgent fix
+can still be released as a patch version at any time.
+
 ## Normal release flow
 
 1. Merge conventional commits to `main` only after CI succeeds.
@@ -12,9 +24,9 @@ Please. Normal releases do not require a developer to create tags manually.
    bump matches compatibility impact.
 4. Merge the release PR. Release Please creates the `vX.Y.Z` tag and GitHub
    Release.
-5. The same workflow runs `check`, builds the simple demo, injects the tag as
-   the artifact version, and uploads library/demo artifacts to the GitHub
-   Release.
+5. The same workflow runs `check`, builds the simple demo with its PDF, injects
+   the tag as the artifact version, and uploads library/demo artifacts to the
+   GitHub Release.
 6. The [publish workflow](../.github/workflows/publish.yml) signs the artifacts,
    tests them in a clean project and uploads them to Maven Central. It compares
    checksums before every upload, so only the tested files are published.

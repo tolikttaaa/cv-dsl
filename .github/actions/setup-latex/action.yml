@@ -1,0 +1,15 @@
+name: Set up LaTeX
+description: Installs LuaLaTeX with the packages that cvdsl.cls needs, and caches the installation.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up TeX Live
+      uses: TeX-Live/setup-texlive-action@eb78d21f41941476d9121e3a0abcab73265c876f # v4.1.1
+      with:
+        version: 2026
+        package-file: .github/actions/setup-latex/packages.txt
+
+    - name: Show the LuaLaTeX version
+      shell: bash
+      run: lualatex --version
