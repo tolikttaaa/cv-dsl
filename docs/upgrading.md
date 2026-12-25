@@ -82,6 +82,10 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   [HTML templates](architecture.md#html-templates).
 - **`Section` has a new implementation, `CustomSection`.** This matters only if you
   use the model directly. A `when` over all types of sections needs a branch for it.
+- **All entries have the same space between them in the PDF.** Positions, projects
+  and education entries move by a few points if they have no tags, no text or
+  several lines. The space was too small after some of them and too large after
+  others. Entries with text and tags do not move. Check the page breaks of your CV.
 - **Section titles stay with their first entry in the PDF.** If the first entry
   did not fit on the page, its section title used to stay alone at the end of the
   page. Now both move to the next page, so check the page breaks of your CV.

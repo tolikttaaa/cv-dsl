@@ -51,7 +51,6 @@
 \RequirePackage{hyperref}                     % clickable links, PDF metadata
 \RequirePackage{titlesec}                     % \section format (rule under title)
 \RequirePackage{enumitem}                     % compact bullet lists
-\RequirePackage{longtable}                    % section body containers
 \RequirePackage{tabularx}                     % full-width skills table
 \RequirePackage{etoolbox}                     % \ifundef / \ifdef option tests
 \RequirePackage{tikz}                         % \cv@tag chips
@@ -240,42 +239,74 @@
 }
 
 %% ─── Section body layout ────────────────────────────────────────────────────
-%% Every section except skills and references is a single-column
-%% longtable whose rows are minipages of width \linewidth - 1.5em. longtable
-%% centers its content, which gives all these sections one common left edge —
-%% keep that invariant when adding new section types.
+%% The body of a section is a list of entries. Each one is a box, so it never
+%% splits. A page can break between two entries, but not between the title and the
+%% first one. All entries have the same left edge and the same width, except skills
+%% and references, which have layouts of their own.
 %%
-%% Page breaks are allowed between entries only: an entry never splits, and a
-%% section title always stays with the first entry. longtable itself allows a
-%% break right before the table (\penalty\z@ in \LT@start), and forces one if the
-%% first row does not fit on the page (\vfil\break); every longtable here follows a
-%% section title, so both are removed, and TeX breaks the page before the title.
-%% \LT@start is defined under expl3 syntax, so it is edited as a token list rather
-%% than retokenized with \patchcmd.
+%% The space between two entries is decided here and must not be a part of the
+%% layouts. It starts at the last baseline of an entry, because the depth of a line
+%% depends on its letters, and an entry begins with the height of a full line. So
+%% the space is always the same, whatever an entry contains.
 
-\ExplSyntaxOn
-\cs_new_protected:Npn \cv@keepwithtitle #1#2
-  {
-    \tl_if_in:NnTF \LT@start {#1}
-      { \tl_greplace_once:Nnn \LT@start {#1} {#2} }
-      {
-        \ClassError { cvdsl } { Cannot~keep~section~titles~with~their~first~entry }
-          { The~installed~longtable~package~no~longer~defines~\token_to_str:N \LT@start~as~expected. }
-      }
-  }
-\cv@keepwithtitle { \penalty \z@ } { \penalty \@M }
-\cv@keepwithtitle { \vfil \break } { }
-\ExplSyntaxOff
+\newlength{\cv@entrymargin}
+\newlength{\cv@entrygap}
+\newlength{\cv@bodysep}
+\setlength{\cv@bodysep}{\bigskipamount}       % above and below all entries
+\newsavebox{\cv@entrybox}
 
-\cvdslSectionLayout{*}{%
-  \cv@sectiontitle
-  \begin{longtable}{l}\cvdslObjects\end{longtable}%
+% The entries are boxes, so LaTeX does not notice that text follows the title.
+\newcommand\cv@beginbody{%
+  \par\nobreak\vskip\cv@bodysep\nointerlineskip
+  \setlength{\cv@entrymargin}{0.75em}%
+}
+\newcommand\cv@endbody{\par\nointerlineskip\vskip\cv@bodysep\@nobreakfalse}
+
+\cvdslSectionLayout{*}{\cv@sectiontitle\cv@beginbody\cvdslObjects\cv@endbody}
+
+% \cv@entry{text} — an entry with a body. An empty line of the size of tags follows.
+\newcommand\cv@entry[1]{%
+  {\footnotesize\global\cv@entrygap\baselineskip}%
+  \cv@entryrow{\cv@entrycolumn{\cv@entrywidth}{#1}}%
+}
+
+% \cv@lineentry{text} — an entry of a compact list. The next one is on the next line.
+\newcommand\cv@lineentry[1]{\cv@linecolumns{\cv@entrycolumn{\cv@entrywidth}{#1}}}
+
+% \cv@linecolumns{columns} — such an entry with several columns.
+\newcommand\cv@linecolumns[1]{\global\cv@entrygap\dp\strutbox\cv@entryrow{#1}}
+
+\newcommand\cv@entrywidth{\dimexpr\linewidth - 2\cv@entrymargin\relax}
+
+% \cv@entrycolumn{width}{text} — ends \cv@entrygap below the last baseline.
+\newcommand\cv@entrycolumn[2]{%
+  \vtop{%
+    \hsize#1\@parboxrestore
+    #2\par
+    \kern\dimexpr\cv@entrygap - \prevdepth\relax
+  }%
+}
+
+% The text and the fields that the CV adds, one below the other.
+\newcommand\cv@body{\cvdslField{description}\par\cvdslIfField{details}{\cv@details\par}{}}
+\newcommand\cv@ifbody[2]{\cvdslIfField{description}{#1}{\cvdslIfField{details}{#1}{#2}}}
+
+% \cv@entryrow{columns} — one entry, at least as high and as deep as a line.
+\newcommand\cv@entryrow[1]{%
+  \par\nointerlineskip
+  \sbox\cv@entrybox{\hskip\cv@entrymargin#1}%
+  \ifdim\ht\cv@entrybox<\ht\strutbox \ht\cv@entrybox\ht\strutbox\fi
+  \ifdim\dp\cv@entrybox<\dp\strutbox \dp\cv@entrybox\dp\strutbox\fi
+  \box\cv@entrybox
+  \penalty\z@
 }
 
 %% ─── Summary ────────────────────────────────────────────────────────────────
+%% The only entry of its section, so there is no space to the next one.
 
 \cvdslObjectLayout{summary}{%
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}\cvdslField{description}\cvdslMark\end{minipage}\\*%
+  \cv@entryrow{\cv@entrycolumn{\cv@entrywidth}{%
+    \cvdslField{description}\cvdslMark\par\global\cv@entrygap\prevdepth}}%
 }
 
 %% ─── Skills ─────────────────────────────────────────────────────────────────
@@ -294,75 +325,68 @@
 
 %% ─── Works (experience / teaching) ──────────────────────────────────────────
 %% Header line: bold role, small-caps company, location — dates flushed right.
-%% It is glued to the body row; breaks happen between entries. Without tags, the
-%% entry ends with an empty line of their size, like an entry with tags.
 
-\cvdslObjectLayout{work}{%
-  \noindent
-  \makebox[\dimexpr(\linewidth) - 1.5em][l]{\cvdslMark
-    \textbf{\cvdslField{role}, \textsc{\cvdslField{company}}\cvdslIfField{location}{, \cvdslField{location}}{}}%
-    \hfill\textbf{\cvdslField{dates}}}\\*
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \begin{minipage}[t]{\dimexpr(\linewidth)}\cvdslField{description}%
-      \cvdslIfField{details}{\par\cv@details}{}\end{minipage}%
-    \cvdslIfField{tags}{\\\footnotesize\cv@tags}{\footnotesize}\cvdslMark\\
-  \end{minipage}\\%
+\cvdslObjectLayout{work}{\cv@entry{%
+  \textbf{\cvdslField{role}, \textsc{\cvdslField{company}}\cvdslIfField{location}{, \cvdslField{location}}{}}%
+  \cvdslMark\hfill\textbf{\cvdslField{dates}}\par
+  \cv@body
+  \cvdslIfField{tags}{\cv@closetags}{}%
+  \cvdslMark
+}}
+
+% The tags directly below a text. They have the line spacing of their own size
+% after a single line, and otherwise only the smallest space between two lines.
+\newcommand\cv@closetags{%
+  \sbox\z@{\vtop{\cv@body}}%
+  \footnotesize
+  \ifdim\dp\z@>\baselineskip \nointerlineskip\vskip\lineskip\fi
+  \cv@tags
 }
 
 %% ─── Projects ───────────────────────────────────────────────────────────────
 
-\cvdslObjectLayout{project}{%
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \textbf{\textsc{\cvdslField{name}}}\cvdslIfField{company}{, \textbf{\cvdslField{company}}}{}%
-    \hfill\textbf{\cvdslField{dates}}\smallskip\\
-    \cvdslField{description}\par
-    \cvdslIfField{details}{\cv@details\par}{}%
-    \cvdslIfField{tags}{\smallskip\footnotesize\cv@tags\cvdslMark\\}{\cvdslMark\footnotesize\mbox{}}%
-  \end{minipage}\\%
-}
+\cvdslObjectLayout{project}{\cv@entry{%
+  \textbf{\textsc{\cvdslField{name}}}\cvdslIfField{company}{, \textbf{\cvdslField{company}}}{}%
+  \cvdslMark\hfill\textbf{\cvdslField{dates}}\par
+  \cv@ifbody{\smallskip\cv@body}{}%
+  \cvdslIfField{tags}{\smallskip\footnotesize\cv@tags}{}%
+  \cvdslMark
+}}
 
 %% ─── Types that a CV defines itself ─────────────────────────────────────────
 %% The layout for talks, certifications and so on, unless there is one for the
-%% type. An entry with a heading only takes one line. After any other entry there
-%% is an empty line of the size of tags, like after a position or a project.
-
-\newcommand\cv@ifitembody[2]{%
-  \cvdslIfField{description}{#1}{\cvdslIfField{details}{#1}{\cvdslIfField{tags}{#1}{#2}}}}
+%% type. Entries with a heading only are a compact list.
 
 \cvdslObjectLayout{item}{%
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \textbf{\cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{\cvdslField{title}}}{\cvdslField{title}}}%
-    \cvdslIfField{subtitle}{, \cvdslField{subtitle}}{}%
-    \hfill\textbf{\cvdslField{dates}}\cvdslMark\strut\par
-    \cvdslIfField{description}{\cvdslField{description}\par}{}%
-    \cvdslIfField{details}{\cv@details\par}{}%
-    \cvdslIfField{tags}{\smallskip{\footnotesize\cv@tags\par}}{}%
-    \cv@ifitembody{\cvdslMark\footnotesize\mbox{}}{}%
-  \end{minipage}\\%
-}
+  \cv@ifbody{\cv@entry}{\cvdslIfField{tags}{\cv@entry}{\cv@lineentry}}{%
+  \textbf{\cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{\cvdslField{title}}}{\cvdslField{title}}}%
+  \cvdslIfField{subtitle}{, \cvdslField{subtitle}}{}%
+  \cvdslMark\hfill\textbf{\cvdslField{dates}}\par
+  \cv@body
+  \cvdslIfField{tags}{\smallskip\footnotesize\cv@tags}{}%
+  \cvdslMark
+}}
 
 %% ─── Education ──────────────────────────────────────────────────────────────
-%% Two-column rows inside the shared section layout: a right-aligned bold dates
-%% column sized to exactly a "YYYY – YYYY" range (measured in bold at document
-%% start, once the font is loaded), and a description column taking the rest.
+%% Two columns: right-aligned bold dates, exactly as wide as a "YYYY – YYYY" range
+%% (measured in bold at document start, once the font is loaded), and the text.
 
 \newlength{\educolumn}
 \AtBeginDocument{\settowidth{\educolumn}{\textbf{0000 – 0000}}}
 
-\cvdslObjectLayout{education}{%
-  \begin{minipage}[t]{\educolumn}\raggedleft\textbf{\cvdslField{dates}}\end{minipage}\hspace{1em}%
-  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em - \educolumn - 1em}%
+\cvdslObjectLayout{education}{\cv@linecolumns{%
+  \cv@entrycolumn{\educolumn}{\raggedleft\textbf{\cvdslField{dates}}}\hspace{1em}%
+  \cv@entrycolumn{\dimexpr\cv@entrywidth - \educolumn - 1em\relax}{%
     \cvdslField{degree}%
     \cvdslIfField{institution}{: \textbf{\cvdslField{institution}}}{}%
     \cvdslIfField{location}{\cvdslIfField{institution}{, }{: }\cvdslField{location}}{}%
     \cvdslIfField{details}{\newline\cv@details}{}%
     \cvdslMark
-  \end{minipage}\\%
-}
+  }%
+}}
 
 %% ─── Referees ───────────────────────────────────────────────────────────────
-%% Up to three references per row, in columns of equal width. The section has
-%% the left edge and the gaps of the longtable sections. Every line of a
+%% Up to three references per row, in columns of equal width. Every line of a
 %% reference is a paragraph of its own, so an empty value leaves no line behind.
 
 \newcount\cv@refereecolumn
@@ -371,14 +395,14 @@
 
 \cvdslSectionLayout{references}{%
   \cv@sectiontitle
-  \par\nobreak\vskip\LTpre\nointerlineskip
+  \cv@beginbody
   \parskip\z@
-  \leftskip0.75em
+  \leftskip\cv@entrymargin
   \cv@refereecolumn\z@
   \cv@refereegap2em
-  \cv@refereewidth\dimexpr(\linewidth - 1.5em - 2\cv@refereegap)/3\relax
+  \cv@refereewidth\dimexpr(\linewidth - 2\cv@entrymargin - 2\cv@refereegap)/3\relax
   \cvdslObjects
-  \par\vskip\LTpost
+  \cv@endbody
 }
 
 \cvdslObjectLayout{referee}{%
