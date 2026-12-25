@@ -12,14 +12,20 @@ maven-publish = "0.37.0"
 plugin-publish = "2.2.1"
 # The unreleased version: every merged issue raises the patch number. Releases
 # take their version from the tag instead, see docs/releasing.md.
-cv-dsl = "0.5.2-SNAPSHOT"
+cv-dsl = "0.5.3-SNAPSHOT"
 jacoco = "0.8.13"
 minimum-coverage = "0.70"
 pdfbox = "3.0.8"
+selenium = "4.55.0"
+axe-core = "4.14.0"
 
 [libraries]
 # Reads compiled PDFs in tests.
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+# Opens generated pages in Chrome in tests.
+selenium-chrome = { module = "org.seleniumhq.selenium:selenium-chrome-driver", version.ref = "selenium" }
+# Finds accessibility problems. The tests run its script in the page.
+axe-core = { module = "org.webjars.npm:axe-core", version.ref = "axe-core" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

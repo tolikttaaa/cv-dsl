@@ -10,6 +10,7 @@
   --text:          #1a1a2e;
   --text-2:        #5a6580;
   --border:        #dde2ec;
+  --focus:         #ac5600;
   --hh:            56px;
   --sw:            252px;
   --bnav:          52px;
@@ -17,24 +18,39 @@
   --shadow:        0 1px 5px rgba(0,0,50,.09);
 }
 
-html, body {
-  height: 100%;
-  overflow: hidden;
-}
-
+/* The page is an ordinary document with all sections below each other. This is
+   what readers without JavaScript and printers get. app.js adds the class "js";
+   the rules at the end of this file then turn the page into an application that
+   fills the window and shows one section at a time. */
 body {
   font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 300;
   background: var(--bg);
   color: var(--text);
-  display: flex;
-  flex-direction: column;
 }
 
 a { color: var(--primary-mid); }
 
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.app-header :focus-visible { outline-color: #fff; }
+/* these fill their parent, which would cut off an outline around them */
+.section-display, .viewer-container, .nav-item, .contact-item { outline-offset: -3px; }
+
+/* read by screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* controls and views that need app.js */
+.menu-btn, .view-toggle, .zoom-controls, .section-nav-bar, .pdf-view, .sidebar-overlay { display: none; }
+
 /* ── App header ───────────────────────────────────────────────────────── */
-#app-header {
+.app-header {
   height: var(--hh);
   min-height: var(--hh);
   background: var(--primary);
@@ -75,7 +91,6 @@ a { color: var(--primary-mid); }
 }
 
 .view-toggle {
-  display: flex;
   background: rgba(255,255,255,.12);
   border-radius: 6px;
   padding: 3px;
@@ -104,7 +119,6 @@ a { color: var(--primary-mid); }
 .toggle-btn:disabled { opacity: .35; cursor: default; }
 
 .menu-btn {
-  display: none;
   align-items: center;
   justify-content: center;
   background: rgba(255,255,255,.15);
@@ -120,15 +134,13 @@ a { color: var(--primary-mid); }
 }
 .menu-btn:hover { background: rgba(255,255,255,.28); }
 
-#sidebar-overlay {
-  display: none;
+.sidebar-overlay {
   position: fixed;
   inset: 0;
   top: var(--hh);
   background: rgba(0,0,0,.45);
   z-index: 99;
 }
-#sidebar-overlay.visible { display: block; }
 
 .h-actions {
   display: flex;
@@ -137,8 +149,7 @@ a { color: var(--primary-mid); }
   flex-shrink: 0;
 }
 
-#zoom-controls {
-  display: flex;
+.zoom-controls {
   align-items: center;
   gap: .35rem;
 }
@@ -175,35 +186,35 @@ a { color: var(--primary-mid); }
 .download-btn:hover { opacity: .85; }
 
 @media (max-width: 560px) {
-  #h-tagline { display: none; }
+  .h-tagline { display: none; }
   .toggle-btn { padding: .28rem .6rem; }
   .download-btn { padding: .38rem .55rem; }
-  .download-btn .btn-label { display: none; }
-  /* pinch/browser zoom is available on touch devices */
-  #zoom-controls { display: none !important; }
+  /* without app.js there is no view toggle, so the label has enough space */
+  .js .download-btn .btn-label { display: none; }
 }
 
-@media (max-width: 340px) {
-  .h-identity { display: none; }
+/* Below 900px the 2-column summary can't fit the full-size photo plus a usable
+   contacts column next to the sidebar. */
+@media (max-width: 900px) {
+  .app-header { padding: 0 .75rem; gap: .6rem; }
+  /* never let the identity area shrink under the menu button, or it
+     overlaps the view toggle on ultra-narrow screens */
+  .h-left { min-width: 2rem; }
 }
 
-/* ── View panels ──────────────────────────────────────────────────────── */
-.view-panel {
-  flex: 1;
-  overflow: hidden;
-  display: flex;
+/* no space for the name: like .visually-hidden, because it is the title of the page */
+@media screen and (max-width: 340px) {
+  .js .h-identity { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-.view-panel.hidden { display: none !important; }
 
 /* ── PDF view ─────────────────────────────────────────────────────────── */
-#pdf-view {
+.pdf-view {
   flex-direction: column;
   background: #e4e4e4;
 }
-#viewer-container {
+.viewer-container {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: auto;
+  overflow: auto;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -219,42 +230,18 @@ a { color: var(--primary-mid); }
 .pdf-page canvas { display: block; }
 .pdf-page .links { position: absolute; inset: 0; overflow: hidden; }
 .pdf-page .links a { position: absolute; cursor: pointer; }
-#pdf-loading { color: #666; font-size: .9rem; padding: 3rem; }
+.pdf-loading { color: #595959; font-size: .9rem; padding: 3rem; }
+.pdf-error { color: #b00000; padding: 2rem; }
 
 /* ── Portfolio view ───────────────────────────────────────────────────── */
-#portfolio-view { flex-direction: row; }
+.portfolio-view { display: flex; align-items: flex-start; }
 
 /* sidebar */
-#sidebar {
+.sidebar {
+  position: sticky;
+  top: 0;
   width: var(--sw);
   min-width: var(--sw);
-  background: var(--card);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-
-/* sidebar collapses at 900px: below that the 2-column summary can't fit
-   the full-size photo plus a usable contacts column next to it */
-@media (max-width: 900px) {
-  #app-header { padding: 0 .75rem; gap: .6rem; }
-  /* never let the identity area shrink under the menu button, or it
-     overlaps the view toggle on ultra-narrow screens */
-  .h-left { min-width: 2rem; }
-  .menu-btn { display: flex; }
-  #sidebar {
-    position: fixed;
-    left: 0;
-    top: var(--hh);
-    height: calc(100% - var(--hh));
-    z-index: 100;
-    transform: translateX(-100%);
-    transition: transform .22s ease;
-    box-shadow: 2px 0 16px rgba(0,0,50,.15);
-  }
-  #sidebar.open { transform: translateX(0); }
 }
 
 .sb-nav { padding: 1rem 0; flex: 1; }
@@ -274,6 +261,7 @@ a { color: var(--primary-mid); }
   cursor: pointer;
   font-size: .92rem;
   color: var(--text);
+  text-decoration: none;
   border-left: 3px solid transparent;
   transition: background .12s, border-color .12s, color .12s;
   user-select: none;
@@ -289,24 +277,17 @@ a { color: var(--primary-mid); }
 .nav-item.active i { opacity: 1; }
 
 /* content area */
-#content-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-}
-#section-display {
-  flex: 1;
-  overflow-y: auto;
-  padding: 2rem 2.5rem 1.5rem;
-}
+.content-area { flex: 1; min-width: 0; }
+.section-display { padding: 2rem 2.5rem 1.5rem; }
+.portfolio-section + .portfolio-section { margin-top: 3rem; }
+/* the browser scrolls to a linked section: keep the space above it */
+.portfolio-section { scroll-margin-top: 2rem; overflow-wrap: anywhere; }
+.portfolio-section:focus { outline: none; }
 
 /* bottom navigation */
-#section-nav-bar {
+.section-nav-bar {
   height: var(--bnav);
   min-height: var(--bnav);
-  display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 2rem;
@@ -543,14 +524,14 @@ a { color: var(--primary-mid); }
   box-shadow: var(--shadow);
   overflow: hidden;
   min-width: 200px;
-  height: 320px;
+  /* as high as the photo, or higher if long contacts take several lines */
+  min-height: 320px;
 }
 .contact-item {
   display: flex;
   flex: 1 1 0;
   align-items: center;
   gap: .85rem;
-  min-height: 0;
   padding: .5rem 1.4rem;
   border-bottom: 1px solid var(--border);
   font-size: 1rem;
@@ -561,16 +542,14 @@ a { color: var(--primary-mid); }
 .contact-item:last-child { border-bottom: none; }
 a.contact-item:hover { background: var(--primary-light); color: var(--primary); }
 .contact-item i { width: 22px; text-align: center; color: var(--primary); font-size: 1.1rem; flex-shrink: 0; }
-/* emails/URLs are single unbreakable tokens: wrap them rather than
-   letting the card's overflow:hidden clip them */
-.contact-item span { min-width: 0; overflow-wrap: anywhere; }
+.contact-item span { min-width: 0; }
 
 /* footer */
 footer {
   flex-shrink: 0;
   text-align: center;
   font-size: .7rem;
-  color: #999;
+  color: #6b6b6b;
   padding: .45rem;
   background: var(--card);
   border-top: 1px solid var(--border);
@@ -595,15 +574,15 @@ footer {
 @media (max-width: 660px) {
   .summary-grid { grid-template-columns: 1fr; align-items: start; }
   .summary-photo { order: 1; grid-column: auto; width: 100%; max-width: 340px; height: auto; justify-self: center; }
-  .contact-list  { order: 2; height: auto; }
+  .contact-list  { order: 2; min-height: 0; }
   .contact-item  { flex: none; padding: .95rem 1.4rem; }
   .summary-box   { order: 3; grid-column: auto; }
 }
 
 
 @media (max-width: 560px) {
-  #section-display { padding: 1.25rem 1rem 1rem; }
-  #section-nav-bar { padding: 0 1rem; }
+  .section-display { padding: 1.25rem 1rem 1rem; }
+  .section-nav-bar { padding: 0 1rem; }
   .sec-title { font-size: 1.15rem; }
 
   /* justified text produces ugly rivers in narrow columns */
@@ -623,4 +602,92 @@ footer {
   .skill-cat { text-align: left; }
   .edu-entry { grid-template-columns: 1fr; gap: .25rem; }
   .edu-years { text-align: left; }
+}
+
+/* ── Document on narrow screens ───────────────────────────────────────── */
+@media screen and (max-width: 900px) {
+  html:not(.js) .portfolio-view { display: block; }
+  html:not(.js) .sidebar { position: static; width: auto; }
+}
+
+/* ── Application (with app.js, never in print) ────────────────────────── */
+@media screen {
+  .js, .js body { height: 100%; overflow: hidden; }
+  .js body { display: flex; flex-direction: column; }
+  .js main { flex: 1; min-height: 0; display: flex; }
+
+  .js .view-toggle, .js .zoom-controls, .js .section-nav-bar, .js .view-panel { display: flex; }
+  .js .view-panel { flex: 1; min-width: 0; align-items: stretch; overflow: hidden; }
+  .js .hidden { display: none; }
+
+  .js .sidebar {
+    position: static;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .js .content-area { display: flex; flex-direction: column; overflow: hidden; }
+  .js .section-display { flex: 1; overflow-y: auto; }
+  .js .portfolio-section { display: none; margin-top: 0; }
+  .js .portfolio-section.active { display: block; }
+}
+
+/* the sidebar becomes a menu */
+@media screen and (max-width: 900px) {
+  .js .menu-btn { display: flex; }
+  .js .sidebar-overlay.visible { display: block; }
+  .js .sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--hh);
+    height: calc(100% - var(--hh));
+    z-index: 100;
+    transform: translateX(-100%);
+    /* a closed menu must not get the focus */
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s;
+    box-shadow: 2px 0 16px rgba(0,0,50,.15);
+  }
+  .js .sidebar.open { transform: translateX(0); visibility: visible; }
+}
+
+@media screen and (max-width: 560px) {
+  /* pinch/browser zoom is available on touch devices */
+  .js .zoom-controls { display: none; }
+}
+
+/* ── Print ────────────────────────────────────────────────────────────── */
+@page { margin: 1.5cm; }
+
+@media print {
+  html { font-size: 13px; }
+  body { background: none; }
+
+  .h-actions, .sidebar, footer { display: none; }
+  /* a border at the edge of the page would be cut off */
+  .section-display { padding: 0 1px; }
+  .portfolio-section + .portfolio-section { margin-top: 2rem; }
+
+  /* the name is the title of the document, and the summary does not repeat it */
+  .app-header { display: block; height: auto; padding: 0; margin-bottom: 1.5rem; background: none; color: var(--primary); }
+  .app-header h1 { font-size: 1.9rem; white-space: normal; }
+  .app-header .h-tagline { display: block; font-size: 1.1rem; opacity: 1; color: var(--text-2); white-space: normal; }
+  .summary-header { display: none; }
+
+  /* borders replace the shadows and backgrounds, which are not printed */
+  .work-card, .project-card, .ref-card, .summary-box, .contact-list, .skills-table, .edu-entries, .tag {
+    box-shadow: none;
+    border: 1px solid var(--border);
+  }
+  .summary-photo { box-shadow: none; }
+  .work-card { border-left: 4px solid var(--primary); }
+
+  /* a page break belongs between two entries */
+  .sec-title { break-after: avoid; }
+  .work-card, .project-card, .ref-card, .skill-row, .edu-entry, .summary-grid { break-inside: avoid; }
+  .work-entries, .project-entries { display: block; }
+  .work-card + .work-card, .project-card + .project-card { margin-top: 1rem; }
+  .skills-table, .edu-entries { overflow: visible; }
 }

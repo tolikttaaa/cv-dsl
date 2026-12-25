@@ -162,6 +162,19 @@ tasks.assembleSite {
 }
 ```
 
+## The web page
+
+- **Links to a section:** the address of a section ends with its `id`, for example
+  `https://example.com/#projects`. The back and forward buttons of the browser
+  work. Changing the `id` breaks existing links.
+- **Keyboard:** Left and Right switch between sections. Up, Down, Page Up,
+  Page Down, Home and End scroll.
+- **Print:** the printed page contains all sections, without the navigation.
+- **Without JavaScript** the page shows all sections below each other, with links
+  to them and to the PDF.
+- **Accessibility:** the page can be used with a keyboard and a screen reader. CI
+  checks it with [axe-core](https://github.com/dequelabs/axe-core).
+
 ## Organizations and repositories
 
 Positions, projects and references point to an `Organization`, whose name is

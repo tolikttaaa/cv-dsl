@@ -19,7 +19,7 @@ internal object WebWorkRenderer : ElementRenderer<Work, WebRenderContext> {
             |<div class="work-card">
             |  <div class="work-header">
             |    <div>
-            |      <div class="work-role">${h(role)}</div>
+            |      <h3 class="work-role">${h(role)}</h3>
             |      <div class="work-sub">${company.renderWeb(emphasized = true)}$renderedLocation</div>
             |    </div>
             |    <div class="work-dates">${h(dates)}</div>

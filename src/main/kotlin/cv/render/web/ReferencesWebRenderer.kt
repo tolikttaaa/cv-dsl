@@ -21,7 +21,7 @@ internal object WebRefereeRenderer : ElementRenderer<Referee, WebRenderContext> 
         val details = listOf(h(role), place.joinToString(" · ")).filter(String::isNotBlank).map { "<div>$it</div>" }
         """
             |<div class="ref-card">
-            |  <div class="ref-name">${h(name)}</div>
+            |  <h3 class="ref-name">${h(name)}</h3>
             |  <div class="ref-detail">
             |    ${details.joinToString("\n    ")}
             |    ${contacts.joinToString("") { it.renderWebLine() }}

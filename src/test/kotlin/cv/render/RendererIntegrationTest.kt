@@ -41,7 +41,7 @@ class RendererIntegrationTest {
         val html = web.resolve("index.html").readText()
         assertTrue(html.contains("<title>Ada Lovelace — Portfolio</title>"))
         assertTrue(html.contains("Computing pioneer &amp; mathematician"))
-        assertTrue(html.contains("data-title=\"About\""))
+        assertTrue(html.contains("id=\"summary\" aria-label=\"About\""))
         assertTrue(html.contains("Analytical Engines"))
         assertTrue(html.contains("Bernoulli numbers"))
         assertTrue(html.contains("charles@example.com"))
