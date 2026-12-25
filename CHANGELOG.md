@@ -3,6 +3,25 @@
 All notable changes to this project are documented here. Releases follow
 [Semantic Versioning](https://semver.org/) and are automated by Release Please.
 
+## [0.6.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.5.0...v0.6.0) (2026-12-25)
+
+
+### Features
+
+* choose where an entry can split between pages ([#85](https://github.com/tolikttaaa/cv-dsl/issues/85)) ([6472e55](https://github.com/tolikttaaa/cv-dsl/commit/6472e5575d97c761be2a58b60f80c4dc3f22c0b2)), refs [#68](https://github.com/tolikttaaa/cv-dsl/issues/68)
+* define one contract for the data that templates get ([#62](https://github.com/tolikttaaa/cv-dsl/issues/62)) ([de23c82](https://github.com/tolikttaaa/cv-dsl/commit/de23c82d712bf717349f42952540c61580e20915)), refs [#25](https://github.com/tolikttaaa/cv-dsl/issues/25)
+* define your own section types and fields ([#67](https://github.com/tolikttaaa/cv-dsl/issues/67)) ([4f42091](https://github.com/tolikttaaa/cv-dsl/commit/4f42091a5e87cb051938ae50b9fac1a3e2bd0120)), refs [#29](https://github.com/tolikttaaa/cv-dsl/issues/29)
+* implement the template contract in HTML ([#66](https://github.com/tolikttaaa/cv-dsl/issues/66)) ([f6f043d](https://github.com/tolikttaaa/cv-dsl/commit/f6f043dcf8a390eaa44504d91987803da71cf6eb)), refs [#27](https://github.com/tolikttaaa/cv-dsl/issues/27)
+* implement the template contract in LaTeX ([#64](https://github.com/tolikttaaa/cv-dsl/issues/64)) ([6beac3d](https://github.com/tolikttaaa/cv-dsl/commit/6beac3d78b132e70b3f7a71225727cefbac40ded)), refs [#26](https://github.com/tolikttaaa/cv-dsl/issues/26)
+* make the web page readable without JavaScript, printable and linkable ([#65](https://github.com/tolikttaaa/cv-dsl/issues/65)) ([0ee052d](https://github.com/tolikttaaa/cv-dsl/commit/0ee052d13a43e7fe057539cd2accd943c8e44908)), refs [#40](https://github.com/tolikttaaa/cv-dsl/issues/40)
+
+
+### Bug Fixes
+
+* leave out empty lists and sections ([#83](https://github.com/tolikttaaa/cv-dsl/issues/83)) ([6fb8c80](https://github.com/tolikttaaa/cv-dsl/commit/6fb8c80116d134a8a1b1207c6fba36c3f7aec1d4)), refs [#71](https://github.com/tolikttaaa/cv-dsl/issues/71)
+* show contacts and photo without a summary on the web page ([#82](https://github.com/tolikttaaa/cv-dsl/issues/82)) ([339251e](https://github.com/tolikttaaa/cv-dsl/commit/339251e128c03a733c7597c1babf7828d9201ab5)), refs [#69](https://github.com/tolikttaaa/cv-dsl/issues/69)
+* use the same space between all entries of the PDF ([#84](https://github.com/tolikttaaa/cv-dsl/issues/84)) ([2b94e36](https://github.com/tolikttaaa/cv-dsl/commit/2b94e36d0e5967d9a4d3bd58264483dcee637e52)), refs [#72](https://github.com/tolikttaaa/cv-dsl/issues/72)
+
 ## [0.5.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.4.0...v0.5.0) (2026-12-25)
 
 
