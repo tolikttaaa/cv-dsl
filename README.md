@@ -57,6 +57,20 @@ cvGeneration {
 }
 ```
 
+The Gradle Plugin Portal is still reviewing the plugin. Until it is approved,
+Gradle finds the plugin only on Maven Central, which has to be added to
+`settings.gradle.kts`:
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
 The plugin is available from version 0.4.0. Projects that use JitPack can keep
 working as they are, or [move to the plugin](#move-from-jitpack).
 
@@ -271,7 +285,7 @@ published plugin:
 
 1. Remove everything shown above. Keeping the old dependency next to the plugin
    puts two copies of the library on the classpath.
-2. Add the plugin, its version and `mavenCentral()` as shown in
+2. Add the plugin, its version and the repositories as shown in
    [Use the library](#use-the-library).
 
 The `cvGeneration` block, the tasks, their output and the Kotlin packages stay
