@@ -31,8 +31,13 @@ class LatexContractTest {
     fun `the built-in template implements the contract`() {
         val pdfs = compileSamples("cvdsl", template = null)
 
-        assertShowsEverything(pdfs.getValue(ContractSamples.complete))
-        pdfs.getValue(ContractSamples.minimal).assertContains("Mathematician", "Charles Babbage")
+        val complete = pdfs.getValue(ContractSamples.complete)
+        assertShowsEverything(complete)
+        complete.assertContains("Team size: 2 · Budget: 100% {private}", "Level: Expert", "Pages: 66")
+        complete.assertContains("Tutor: Augustus De Morgan", "Relation: Co-author")
+        complete.assertContains("Room: Main hall · Audience: 300 people")
+        complete.assertContains("Notes on the Engine & more, Royal Society June 1843")
+        pdfs.getValue(ContractSamples.minimal).assertContains("Mathematician", "Charles Babbage", "First talk")
     }
 
     @Test
@@ -42,9 +47,13 @@ class LatexContractTest {
         val complete = pdfs.getValue(ContractSamples.complete)
         assertShowsEverything(complete)
         complete.assertContains("#Algorithms | #C, C++ | #1 ... 4", "Mathematician in London", "(London)")
+        complete.assertContains("Team size = 2 / Budget = 100% {private}", "Level = Expert", "Pages = 66")
+        complete.assertContains("Tutor = Augustus De Morgan", "Relation = Co-author")
+        complete.assertContains("Room = Main hall / Audience = 300 people")
+        complete.assertContains("Notes on the Engine & more by Royal Society June 1843")
         val minimal = pdfs.getValue(ContractSamples.minimal)
-        minimal.assertContains("Mathematician", "Charles Babbage")
-        for (leftover in listOf(" in ", " for ", "()", "#", "|", ",")) {
+        minimal.assertContains("Mathematician", "Charles Babbage", "First talk")
+        for (leftover in listOf(" in ", " for ", " by ", "()", "#", "|", ",", "=", "/", "More")) {
             assertFalse(leftover in minimal.text.replace("London, UK", ""), "'$leftover' in\n${minimal.text}")
         }
     }
@@ -88,9 +97,12 @@ class LatexContractTest {
         pdf.assertContains("Charles Babbage", "Inventor", "1833 – 1852", "+44 20 0000 0001")
         pdf.assertContains("t.me/charles_babbage", "linkedin.com/in/charles-babbage", "leetcode.com/u/charles")
         pdf.assertContains("charles@example.com", "github.com/charles")
+        pdf.assertContains("How a machine could write music.", "With a demonstration.", "Cards, punched")
         assertContains(pdf.links, "https://example.com/a_b?c=d#e")
         assertContains(pdf.links, "https://github.com/ada/engine")
         assertContains(pdf.links, "mailto:charles@example.com")
+        assertContains(pdf.links, "https://example.com/society")
+        assertContains(pdf.links, "https://example.com/talk_1#notes")
     }
 
     private companion object {

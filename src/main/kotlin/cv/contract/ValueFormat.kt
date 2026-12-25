@@ -24,8 +24,8 @@ internal interface ValueFormat {
     /** Writes several plain texts. */
     fun textList(value: List<String>): String
 
-    /** Writes several objects of the type [ContactType]. */
-    fun contacts(value: List<ContractObject>): String
+    /** Writes several objects of [type], a [ContactType] or a [DetailType]. */
+    fun objects(type: ObjectType, value: List<ContractObject>): String
 
     /** Writes the address of a link. */
     fun url(value: String): String

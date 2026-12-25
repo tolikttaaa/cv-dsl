@@ -4,6 +4,8 @@ package cv.contract
  * The agreement about the data of a CV that the DSL and all templates share:
  * which objects exist and which fields they have.
  *
+ * A CV can add fields to the types and define its own ones, see [ItemType].
+ *
  * It contains data only. Order, position, colors and separators belong to the
  * template. `docs/contract.md` is generated from it.
  */
@@ -18,12 +20,16 @@ object CvContract {
     /** The types of a section, in the order of the documentation. */
     val sectionKinds: List<SectionKind> = SectionKind.entries
 
-    /** The types of the objects inside sections. A complete template has a layout for each of them. */
-    val objectTypes: List<ObjectType> = sectionKinds.map { it.objectType }.distinct()
+    /**
+     * The types of the objects inside sections. A complete template has a layout for
+     * each of them. The one for an [ItemType] shows all types that a CV defines itself.
+     */
+    val objectTypes: List<ObjectType> = sectionKinds.map { it.objectType }.distinct() + ItemType
 }
 
 /**
- * A type of section and the only type of object it contains.
+ * A type of section and the only type of object it contains. The sections that a
+ * CV defines itself are not listed here: their type is the type of their objects.
  *
  * @property typeName Value of [SectionType.type].
  * @property objectType Type of its objects.

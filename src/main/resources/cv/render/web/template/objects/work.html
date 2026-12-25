@@ -7,6 +7,9 @@
     <div class="work-dates">{{dates}}</div>
   </div>
   <div class="work-desc">{{description}}</div>
+  {{?details}}
+  <div class="details">{{details}}</div>
+  {{/details}}
   {{?tags}}
   <div class="tags">{{#tags}}<span class="tag">{{.}}</span>{{/tags}}</div>
   {{/tags}}

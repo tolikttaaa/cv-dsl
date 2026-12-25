@@ -49,21 +49,6 @@ internal object MarkdownText {
     /** Links the Markdown fragment [label] to [url], if there is one. */
     fun link(label: String, url: String?): String = if (url == null) label else "[$label](${escapeUrl(url)})"
 
-    /** Renders a [RichText] run as normalized plain text, dropping all styling. */
-    fun plain(text: RichText): String = plain(text.inlines).normalizeSpace()
-
-    private fun plain(items: List<Inline>): String =
-        items.joinToString(separator = "") { node ->
-            when (node) {
-                is Plain -> node.text
-                is Bold -> plain(node.content)
-                is Italic -> plain(node.content)
-                is Colored -> plain(node.content)
-                is Link -> plain(node.content)
-                is NoWrap -> plain(node.content)
-            }
-        }
-
     /** Escapes Markdown-significant characters in plain text. */
     fun escape(s: String): String = buildString {
         for (character in s) {
@@ -74,9 +59,10 @@ internal object MarkdownText {
         }
     }
 
-    /** Escapes characters that can break a Markdown link destination. */
+    /** Escapes characters that can break a Markdown link destination or the table around it. */
     fun escapeUrl(url: String): String = url
         .replace(" ", "%20")
+        .replace("|", "%7C")
         .replace("(", "\\(")
         .replace(")", "\\)")
 

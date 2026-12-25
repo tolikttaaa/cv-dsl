@@ -1,6 +1,7 @@
 package cv.render.web
 
 import cv.contract.CvContract
+import cv.contract.CvTypes
 import cv.contract.check.ContractCheck
 import cv.contract.check.ContractSamples
 import cv.contract.toDocument
@@ -17,10 +18,13 @@ import kotlin.test.assertFalse
 class HtmlContractTest {
     @Test
     fun `the built-in template implements the contract`() {
-        val pages = renderSamples(WebTemplate.layouts)
+        val pages = renderSamples(WebTemplate::layouts)
 
         val complete = pages.getValue(ContractSamples.complete)
         assertShowsEverything(complete)
+        for ((label, value) in addedFields) {
+            assertContains(complete, """<span class="detail"><strong>$label:</strong> $value</span>""")
+        }
         assertContains(
             complete,
             """<div class="tags"><span class="tag">Algorithms</span><span class="tag">C, C++</span>""" +
@@ -32,15 +36,19 @@ class HtmlContractTest {
         )
         val minimal = pages.getValue(ContractSamples.minimal)
         assertContains(minimal, """<h3 class="work-role">Mathematician</h3>""")
+        assertContains(minimal, """<h3 class="item-title">First talk</h3>""")
+        assertFalse("class=\"detail" in minimal, minimal)
         assertFalse("tag" in minimal.substringAfter("<main>").replace("tagline", ""), minimal)
     }
 
     @Test
     fun `an unrelated template implements the contract`() {
-        val pages = renderSamples(sidebar)
+        val pages = renderSamples(::sidebar)
 
         val complete = pages.getValue(ContractSamples.complete)
         assertShowsEverything(complete)
+        assertContains(complete, """<p data-name="teamSize">Team size = 2</p><p data-name="budget">""")
+        for ((label, value) in addedFields.drop(2)) assertContains(complete, "$label: $value")
         assertContains(complete, "<title>Lovelace, Ada (Mathematician &amp; writer)</title>")
         assertContains(complete, "Mathematician at $ENGINES in London</h3>")
         assertContains(complete, "<p><b>#Algorithms</b><b>#C, C++</b><b>#1 ... 4</b></p>")
@@ -59,7 +67,7 @@ class HtmlContractTest {
     @Test
     fun `every contact and code host has an icon`() {
         val contacts = ContractSamples.complete.copy(sections = ContractSamples.complete.sections.take(1))
-        val page = WebTemplate.layouts.render(contacts.toDocument(RenderTarget.WEB))
+        val page = WebTemplate.layouts().render(contacts.toDocument(RenderTarget.WEB))
         val icons = Regex("""class="contact-item"[^>]*><i class="(fa-\w+ fa-[\w-]+)"""").findAll(page)
             .map { it.groupValues[1] }.toList()
 
@@ -72,13 +80,15 @@ class HtmlContractTest {
     }
 
     /** Renders all samples and returns the pages. */
-    private fun renderSamples(template: HtmlTemplate): Map<Cv, String> {
+    private fun renderSamples(template: (CvTypes) -> HtmlTemplate): Map<Cv, String> {
         val pages = mutableMapOf<Cv, String>()
-        val problems = ContractCheck.problems(template.name, template.objects.keys) {
-            pages[it] = template.render(it.toDocument(RenderTarget.WEB))
+        val general = template(CvTypes.contract)
+        val problems = ContractCheck.problems(general.name, general.objects.keys) {
+            val document = it.toDocument(RenderTarget.WEB)
+            pages[it] = template(document.types).render(document)
         }
         assertEquals(emptyList(), problems)
-        assertEquals(CvContract.objectTypes.toSet(), template.objects.keys.intersect(CvContract.objectTypes.toSet()))
+        assertEquals(CvContract.objectTypes.toSet(), general.objects.keys.intersect(CvContract.objectTypes.toSet()))
         return pages
     }
 
@@ -90,11 +100,14 @@ class HtmlContractTest {
             "Analytical Engines", "1842 – 1843", "Translated an article.", "Technical", "Bernoulli numbers", "Note G",
             "engine | GitHub", "Private study", "Charles Babbage", "Inventor", "1833 – 1852", "+44 20 0000 0001",
             "t.me/charles_babbage", "linkedin.com/in/charles-babbage", "leetcode.com/u/charles", "github.com/charles",
+            "Notes on the Engine &amp; more", "Royal Society", "June 1843", "How a machine could write music.",
+            "With a demonstration.", "Cards, punched",
         )) {
             assertContains(text, expected)
         }
         for (link in listOf(
             "https://example.com/a_b?c=d#e", "https://github.com/ada/engine", "mailto:charles@example.com",
+            "https://example.com/society", "https://example.com/talk_1#notes",
         )) {
             assertContains(page, "href=\"$link\"")
         }
@@ -102,11 +115,18 @@ class HtmlContractTest {
     }
 
     private companion object {
+        /** Label and value of every field that the complete sample adds, first those of the position. */
+        val addedFields = listOf(
+            "Team size" to "2", "Budget" to "100% {private}", "Level" to "Expert", "Pages" to "66",
+            "Tutor" to "Augustus De Morgan", "Relation" to "Co-author", "Room" to "Main hall",
+            "Audience" to "<strong>300</strong> people",
+        )
+
         const val ENGINES =
             """<a href="https://example.com/engine" target="_blank" rel="noopener">Analytical Engines</a>"""
 
         /** A complete template that shares nothing with the built-in one. */
-        val sidebar = HtmlTemplate("sidebar") { file ->
+        fun sidebar(types: CvTypes) = HtmlTemplate("sidebar", types) { file ->
             HtmlContractTest::class.java.getResource("sidebar/$file")?.readText()
         }
     }

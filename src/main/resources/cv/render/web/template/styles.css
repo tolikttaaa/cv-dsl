@@ -464,6 +464,24 @@ a { color: var(--primary-mid); }
 .project-sub { font-size: .9rem; color: var(--text-2); margin-bottom: .75rem; }
 .project-sub a { color: var(--primary); text-decoration: none; font-weight: 900; }
 
+/* types that a CV defines itself */
+.item-entries { display: flex; flex-direction: column; gap: 1.25rem; }
+.item-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.5rem;
+  box-shadow: var(--shadow);
+}
+.item-card .work-header:last-child { margin-bottom: 0; }
+.item-title { font-weight: 700; font-size: 1.05rem; }
+.item-sub { font-size: .9rem; color: var(--text-2); margin-top: .18rem; }
+.item-title a, .item-sub a { color: var(--primary); text-decoration: none; }
+.item-title a:hover, .item-sub a:hover { text-decoration: underline; }
+
+/* fields that a CV adds */
+.details { display: flex; flex-wrap: wrap; gap: .15rem 1.25rem; margin-top: .5rem; font-size: .9rem; color: var(--text-2); }
+.detail strong { font-weight: 700; }
+
 /* education */
 .edu-entries {
   background: var(--card);
@@ -677,7 +695,7 @@ footer {
   .summary-header { display: none; }
 
   /* borders replace the shadows and backgrounds, which are not printed */
-  .work-card, .project-card, .ref-card, .summary-box, .contact-list, .skills-table, .edu-entries, .tag {
+  .work-card, .project-card, .item-card, .ref-card, .summary-box, .contact-list, .skills-table, .edu-entries, .tag {
     box-shadow: none;
     border: 1px solid var(--border);
   }
@@ -686,8 +704,8 @@ footer {
 
   /* a page break belongs between two entries */
   .sec-title { break-after: avoid; }
-  .work-card, .project-card, .ref-card, .skill-row, .edu-entry, .summary-grid { break-inside: avoid; }
-  .work-entries, .project-entries { display: block; }
-  .work-card + .work-card, .project-card + .project-card { margin-top: 1rem; }
+  .work-card, .project-card, .item-card, .ref-card, .skill-row, .edu-entry, .summary-grid { break-inside: avoid; }
+  .work-entries, .project-entries, .item-entries { display: block; }
+  .work-card + .work-card, .project-card + .project-card, .item-card + .item-card { margin-top: 1rem; }
   .skills-table, .edu-entries { overflow: visible; }
 }

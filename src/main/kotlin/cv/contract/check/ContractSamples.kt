@@ -1,6 +1,7 @@
 package cv.contract.check
 
 import cv.dsl.cv
+import cv.dsl.fieldsOf
 import cv.model.CodeHost
 import cv.model.Cv
 import cv.model.CvColor
@@ -10,7 +11,7 @@ import cv.model.Organization
 internal object ContractSamples {
     private val unnamed = Organization("")
 
-    /** Every type of section, object and contact, with all fields. */
+    /** Every type of section, object and contact, with all fields, and a type of its own. */
     val complete: Cv = cv {
         firstName = "Ada"
         lastName = "Lovelace"
@@ -49,18 +50,22 @@ internal object ContractSamples {
                 location = "London",
                 dates = "1842 – 1843",
                 tags = listOf("Algorithms", "C, C++", "1 ... 4"),
+                fields = fieldsOf("teamSize" to "2", "budget" to "100% {private}"),
             ) {
                 paragraph("Translated an article.")
                 bullets { item("Added notes to it.") }
             }
         }
-        skills("Skills", "faCode") { entry("Technical", listOf("Algorithms", "Bernoulli numbers")) }
+        skills("Skills", "faCode") {
+            entry("Technical", listOf("Algorithms", "Bernoulli numbers"), fields = fieldsOf("level" to "Expert"))
+        }
         projects("Projects", "faLaptop") {
             project(
                 name = "Note G",
                 company = Organization.repository(CodeHost.GITHUB, "ada", "engine"),
                 dates = "1843",
                 tags = listOf("Research", "Sums, series"),
+                fields = fieldsOf { field("pageCount", "66", label = "Pages") },
             ) { paragraph("A method for Bernoulli numbers.") }
         }
         education("Education", "faGraduationCap") {
@@ -69,6 +74,7 @@ internal object ContractSamples {
                 degree = "Private study",
                 institution = Organization("University of London", "https://example.com/university"),
                 location = "London",
+                fields = fieldsOf("tutor" to "Augustus De Morgan"),
             )
         }
         references("References", "faQuoteLeft") {
@@ -77,6 +83,7 @@ internal object ContractSamples {
                 role = "Inventor",
                 company = Organization("Analytical Engines", "https://example.com/engine"),
                 period = "1833 – 1852",
+                fields = fieldsOf("relation" to "Co-author"),
             ) {
                 email("charles@example.com")
                 phone("+44 20 0000 0001")
@@ -84,6 +91,21 @@ internal object ContractSamples {
                 linkedin("charles-babbage")
                 leetcode("charles")
                 github("charles")
+            }
+        }
+        objects("Talks", "faMicrophone", id = "talks", type = "talk") {
+            item {
+                field("title", "Notes on the Engine & more")
+                field("subtitle") { link("https://example.com/society", "Royal Society") }
+                field("dates", "June 1843")
+                field("url", "https://example.com/talk_1#notes")
+                field("room", "Main hall")
+                field("audience") { bold("300"); +" people" }
+                description {
+                    paragraph("How a machine could write music.")
+                    bullets { item("With a demonstration.") }
+                }
+                tags("Music", "Cards, punched")
             }
         }
     }
@@ -103,6 +125,7 @@ internal object ContractSamples {
         references("References", "faQuoteLeft") {
             referee("Charles Babbage", role = "", company = unnamed, period = "") {}
         }
+        objects("Talks", "faMicrophone", id = "talks", type = "talk") { item { field("title", "First talk") } }
     }
 
     /** All samples by name. */

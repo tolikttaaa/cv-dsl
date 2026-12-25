@@ -178,7 +178,7 @@ class HtmlTemplateTest {
             for (file in listOf("index.html", "sections/default.html", "objects/skill.html", "objects/contact.html")) {
                 for (layout in listOf("", " \n", "{{! later }}")) {
                     val files = layouts + ("index.html" to "{{sections}}") + (file to layout)
-                    assertFails("test/$file is empty") { HtmlTemplate("test", files::get) }
+                    assertFails("test/$file is empty") { HtmlTemplate("test", read = files::get) }
                 }
             }
         }
@@ -262,8 +262,9 @@ class HtmlTemplateTest {
             val error = assertFailsWith<IllegalArgumentException> { work("<h3>\n{{role}}\n{{salary}}</h3>") }
             assertEquals(
                 "test/objects/work.html:3: {{salary}} is unknown here. Available are role, company, location, dates, " +
-                    "description, tags, section.id, section.type, section.title, section.icon, document.firstName, " +
-                    "document.lastName, document.tagline, document.photo, document.footer, document.language, " +
+                    "description, tags, details, section.id, section.type, section.title, section.icon, " +
+                    "document.firstName, document.lastName, document.tagline, document.photo, " +
+                    "document.footer, document.language, " +
                     "document.contacts",
                 error.message,
             )
@@ -421,8 +422,9 @@ class HtmlTemplateTest {
         files: Map<String, String> = emptyMap(),
         content: CvBuilder.() -> Unit = {},
     ): String {
-        val template = HtmlTemplate("test", (files + ("index.html" to index))::get)
-        return template.render(namedCv(content).toDocument(RenderTarget.WEB)).removeSuffix("\n")
+        val document = namedCv(content).toDocument(RenderTarget.WEB)
+        val template = HtmlTemplate("test", document.types, (files + ("index.html" to index))::get)
+        return template.render(document).removeSuffix("\n")
     }
 
     private fun assertFails(vararg messages: String, block: () -> Unit) {

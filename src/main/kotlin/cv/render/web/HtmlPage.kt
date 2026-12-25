@@ -5,11 +5,10 @@ import cv.contract.ContractObject
 import cv.contract.ContractSection
 import cv.contract.CvDocument
 import cv.contract.ObjectLayouts
-import cv.contract.SectionType
 
 /** One page: [document] in the layouts of [template]. */
 internal class HtmlPage(private val template: HtmlTemplate, private val document: CvDocument) {
-    private val values = HtmlValues(::contact)
+    private val values = HtmlValues(::part)
     private val sections = document.sections.filter { it.id !in template.omittedSections }
     private val shownSections = mutableSetOf<String>()
 
@@ -62,7 +61,7 @@ internal class HtmlPage(private val template: HtmlTemplate, private val document
         is HtmlValue.OfField ->
             context.current(value).writeItems(value.field, values).map { Item(it.element) { it.text } }
         is HtmlValue.Item -> listOfNotNull(context.item)
-        HtmlValue.Contacts -> document.contacts.flatten().map { Item(it) { contact(it) } }
+        HtmlValue.Contacts -> document.contacts.flatten().map { Item(it) { part(it) } }
         HtmlValue.ContactIcon -> {
             val contact = context.objects.first { it.type == ContactType }
             listOf(Item { values.contactIcon(contact[ContactType.kind]) })
@@ -82,12 +81,13 @@ internal class HtmlPage(private val template: HtmlTemplate, private val document
             "${template.name}/index.html shows the section \"${section.id}\" twice"
         }
         val context = Context(listOf(section.fields, document.fields), section = section)
-        val html = template.sections.getValue(section.kind).write(context)
+        val html = template.sections.getValue(section.type).write(context)
         section.objects.find { it !in shownObjects }?.let { lost ->
             throw IllegalArgumentException(
                 "Template \"${template.name}\" shows nothing of an object in the section \"${section.id}\", which " +
-                    "has the fields ${lost.presentFields.joinToString()}. The layout of \"${section.kind.typeName}\" " +
-                    "sections needs {{objects}}, and objects/${lost.type}.html needs a value that every object has",
+                    "has the fields ${lost.presentFields.joinToString()}. The layout of \"${section.type}\" " +
+                    "sections needs {{objects}}, and objects/${template.layoutType(lost.type)}.html needs a value " +
+                    "that every object has",
             )
         }
         html
@@ -100,14 +100,14 @@ internal class HtmlPage(private val template: HtmlTemplate, private val document
     }
 
     private fun write(element: ContractObject, section: ContractSection): String {
-        val layout = template.objects[element.type] ?: error(ObjectLayouts.missingLayout(template.name, element.type))
+        val layout = template.objects[template.layoutType(element.type)]
+            ?: error(ObjectLayouts.missingLayout(template.name, element.type))
         return layout.write(Context(listOf(element, section.fields, document.fields)))
     }
 
-    private fun contact(contact: ContractObject): String =
-        template.objects[ContactType]?.write(Context(listOf(contact, document.fields))) ?: contactLink(contact)
-
-    private val ContractSection.id: String get() = fields[SectionType.id]
+    /** Writes a contact or a detail. The template does not need a layout for them. */
+    private fun part(part: ContractObject): String =
+        template.objects[part.type]?.write(Context(listOf(part, document.fields))) ?: plainPart(part)
 
     /**
      * What the names of a layout stand for.
@@ -119,7 +119,7 @@ internal class HtmlPage(private val template: HtmlTemplate, private val document
         val item: Item? = null,
         val section: ContractSection? = null,
     ) {
-        fun current(value: HtmlValue.OfField): ContractObject = objects.first { it.type == value.type }
+        fun current(value: HtmlValue.OfField): ContractObject = objects.first { it.type.base == value.type.base }
 
         fun inside(item: Item) = Context(listOfNotNull(item.element) + objects, item, section)
     }

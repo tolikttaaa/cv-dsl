@@ -27,7 +27,6 @@ class HtmlTextTest {
         assertTrue(html.contains("color:${CvColor.ACCENT.css}"))
         assertTrue(html.contains("a=1&amp;b=&quot;2&quot;"))
         assertFalse(html.contains("nowrap"))
-        assertEquals("<&>\" bold italic color link fixed", HtmlText.plain(text))
     }
 
     @Test

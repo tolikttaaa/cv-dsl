@@ -54,6 +54,10 @@ data class NoWrap(val content: List<Inline>) : Inline
 /** A run of inline markup — one "rich string". */
 data class RichText(val inlines: List<Inline>)
 
+/** The text without markup, or `null` if it has styles or links. */
+internal val RichText.plainText: String?
+    get() = if (inlines.all { it is Plain }) inlines.joinToString("") { (it as Plain).text } else null
+
 /**
  * A block-level element of a description: either a [Paragraph] or a [Bullets] list.
  */

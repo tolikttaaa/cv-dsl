@@ -43,11 +43,14 @@ class ContractReferenceTest {
         appendLine()
         appendLine("## Object types")
         CvContract.objectTypes.forEach { type(it) }
+        appendLine()
+        appendLine(ADDITIONS)
+        type(DetailType)
     }
 
     /** All kinds, in the order in which the contract uses them. */
     private fun kinds(): List<FieldKind<*>> =
-        (listOf(DocumentType, ContactType, SectionType) + CvContract.objectTypes)
+        (listOf(DocumentType, ContactType, SectionType) + CvContract.objectTypes + DetailType)
             .flatMap { type -> type.fields.map { it.kind } }
             .distinct()
 
@@ -94,6 +97,31 @@ class ContractReferenceTest {
             the names. For LaTeX templates, the header of
             [`cvdsl-base.sty`](../src/main/resources/cv/render/latex/template/cvdsl-base.sty)
             lists the commands.
+        """.trimIndent()
+
+        val ADDITIONS = """
+            ## What a CV adds
+
+            A CV can add fields to every type except `summary`, and it can define its own
+            types, see [Your own sections and fields](../README.md#your-own-sections-and-fields).
+
+            - An added field has the name that the CV gives it, for example `teamSize`, next
+              to the fields above. It is a text, or a rich text if any entry of the CV uses a
+              style in it. Like an optional field, it can be missing.
+            - `details` contains all added fields of an object with their labels. So a
+              template can show them without knowing their names.
+            - An object of a type that the CV defines has all fields of `item` and the added
+              ones. If a template has no layout for the type, it shows the object with the
+              layout for `item`. The section has the same type as its objects.
+            - An added name starts with a lowercase letter and contains only letters and
+              digits. An object cannot have two fields with the same name, but a field can have
+              the name of a field of another type: a talk can have a `role`. The name of a type
+              cannot be one of a type or a section type above, also not in another case.
+              `document`, `section`, `sections`, `contact`, `contacts`, `objects`, `detail` and
+              `details` have a meaning in templates, so they are not available. Neither is
+              `default` for a type.
+            - If a new version of cv-dsl adds a field or a type with the same name, the build
+              fails and names it.
         """.trimIndent()
     }
 }

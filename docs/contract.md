@@ -34,6 +34,7 @@ lists the commands.
 | blocks | Paragraphs and bullet lists of rich text. |
 | organization | Name of an organization as rich text: linked if it has a URL, and followed by the code host if it is a repository. |
 | list | Several plain texts, in order. None of them is empty. |
+| details | Several `detail` objects, in order. |
 | rich text | One run of text with links and styles such as bold. |
 | contacts | Several `contact` objects, in order. |
 
@@ -69,7 +70,7 @@ A titled part of the CV with objects of one type.
 | Field | Kind | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | text | yes | Unique name of the section in this CV, for example `experience`. |
-| `type` | text | yes | One of the section types below. |
+| `type` | text | yes | One of the section types below, or the type of the objects if the CV defines it. |
 | `title` | text | yes | Heading. The PDF and the other formats can have different ones. |
 | `icon` | icon | yes | Icon that belongs to the heading. |
 
@@ -106,6 +107,7 @@ One position: employment, teaching and so on.
 | `dates` | text | yes | Period, for example `May 2021 – January 2023`. |
 | `description` | blocks |  | What the position was about. |
 | `tags` | list |  | Keywords, for example technologies. |
+| `details` | details |  | Fields that the CV adds. |
 
 ### `skill`
 
@@ -115,6 +117,7 @@ A category of skills.
 | --- | --- | --- | --- |
 | `category` | text | yes | Name of the category. |
 | `skills` | list | yes | The skills in it. |
+| `details` | details |  | Fields that the CV adds. |
 
 ### `project`
 
@@ -127,6 +130,7 @@ One project.
 | `dates` | text |  | Period, for example `2022`. |
 | `description` | blocks |  | What the project is about. |
 | `tags` | list |  | Keywords, for example technologies. |
+| `details` | details |  | Fields that the CV adds. |
 
 ### `education`
 
@@ -135,9 +139,10 @@ One education milestone.
 | Field | Kind | Required | Meaning |
 | --- | --- | --- | --- |
 | `dates` | text | yes | Period, for example `2018 – 2022`. |
-| `degree` | rich text | yes | Degree or course. An entry that is written as free text has the whole text here and no other fields. |
+| `degree` | rich text | yes | Degree or course. An entry that is written as free text has the whole text here and no institution or location. |
 | `institution` | organization |  | School or university. |
 | `location` | text |  | City or country of the institution. |
+| `details` | details |  | Fields that the CV adds. |
 
 ### `referee`
 
@@ -150,3 +155,51 @@ A person who can give a reference.
 | `company` | organization |  | Where you worked together. |
 | `dates` | text |  | When you worked together. |
 | `contacts` | contacts |  | How to reach the person, never an `address`. |
+| `details` | details |  | Fields that the CV adds. |
+
+### `item`
+
+An entry of a type that the CV defines, for example a talk.
+
+| Field | Kind | Required | Meaning |
+| --- | --- | --- | --- |
+| `title` | text | yes | Name of the entry. |
+| `subtitle` | rich text |  | Second part of the heading, for example who issued it. |
+| `dates` | text |  | Date or period. |
+| `url` | URL |  | Where the title links to. |
+| `description` | blocks |  | What the entry is about. |
+| `tags` | list |  | Keywords. |
+| `details` | details |  | Fields that the CV adds. |
+
+## What a CV adds
+
+A CV can add fields to every type except `summary`, and it can define its own
+types, see [Your own sections and fields](../README.md#your-own-sections-and-fields).
+
+- An added field has the name that the CV gives it, for example `teamSize`, next
+  to the fields above. It is a text, or a rich text if any entry of the CV uses a
+  style in it. Like an optional field, it can be missing.
+- `details` contains all added fields of an object with their labels. So a
+  template can show them without knowing their names.
+- An object of a type that the CV defines has all fields of `item` and the added
+  ones. If a template has no layout for the type, it shows the object with the
+  layout for `item`. The section has the same type as its objects.
+- An added name starts with a lowercase letter and contains only letters and
+  digits. An object cannot have two fields with the same name, but a field can have
+  the name of a field of another type: a talk can have a `role`. The name of a type
+  cannot be one of a type or a section type above, also not in another case.
+  `document`, `section`, `sections`, `contact`, `contacts`, `objects`, `detail` and
+  `details` have a meaning in templates, so they are not available. Neither is
+  `default` for a type.
+- If a new version of cv-dsl adds a field or a type with the same name, the build
+  fails and names it.
+
+### `detail`
+
+A field that the CV adds to an object.
+
+| Field | Kind | Required | Meaning |
+| --- | --- | --- | --- |
+| `name` | text | yes | Name of the field, for example `teamSize`. |
+| `label` | text | yes | What to call it, for example `Team size`. |
+| `value` | rich text | yes | The text of the field. |

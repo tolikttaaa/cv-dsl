@@ -5,6 +5,9 @@
   </div>
   <div class="project-sub">{{#company}}<strong>{{company}}</strong>{{/company}}</div>
   <div class="work-desc">{{description}}</div>
+  {{?details}}
+  <div class="details">{{details}}</div>
+  {{/details}}
   {{?tags}}
   <div class="tags">{{#tags}}<span class="tag">{{.}}</span>{{/tags}}</div>
   {{/tags}}

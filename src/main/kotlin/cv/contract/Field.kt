@@ -12,6 +12,7 @@ import cv.model.Organization
 import cv.model.Paragraph
 import cv.model.Plain
 import cv.model.RichText
+import cv.model.plainText
 
 /**
  * What a field holds. The kind decides how cv-dsl writes a value for a
@@ -35,6 +36,9 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
     /** An empty value is the same as no value. */
     internal abstract fun isEmpty(value: V): Boolean
 
+    /** Reads a value that the CV gives as text, or returns `null` if this kind cannot hold [text]. */
+    internal open fun of(text: RichText): V? = null
+
     /** Plain text. */
     data object Text : FieldKind<String>("text", "Plain text on one line, escaped for the output format.") {
         override fun normalize(value: String) = value.replace(whitespace, " ").trim()
@@ -42,6 +46,8 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         override fun write(value: String, format: ValueFormat) = format.text(value)
 
         override fun isEmpty(value: String) = value.isBlank()
+
+        override fun of(text: RichText) = text.plainText
     }
 
     /** One run of styled text. */
@@ -52,6 +58,8 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         override fun write(value: RichText, format: ValueFormat) = format.styledText(value)
 
         override fun isEmpty(value: RichText) = value.inlines.all { it.isBlank() }
+
+        override fun of(text: RichText) = text
     }
 
     /** Paragraphs and bullet lists. */
@@ -91,21 +99,34 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         override fun isEmpty(value: List<String>) = value.all(Text::isEmpty)
     }
 
-    /** Several objects of the type [ContactType]. */
-    data object ContactList : FieldKind<List<ContractObject>>("contacts", "Several `contact` objects, in order.") {
-        override fun write(value: List<ContractObject>, format: ValueFormat) = format.contacts(value)
+    /**
+     * Several objects.
+     *
+     * @property type Type of all of them.
+     */
+    sealed class ObjectList(name: String, val type: ObjectType) :
+        FieldKind<List<ContractObject>>(name, "Several `$type` objects, in order.") {
+        override fun write(value: List<ContractObject>, format: ValueFormat) = format.objects(type, value)
 
         override fun writeItems(value: List<ContractObject>, format: ValueFormat) =
-            value.map { WrittenItem(format.contacts(listOf(it)), it) }
+            value.map { WrittenItem(format.objects(type, listOf(it)), it) }
 
         override fun isEmpty(value: List<ContractObject>) = value.isEmpty()
     }
+
+    /** Several objects of the type [ContactType]. */
+    data object ContactList : ObjectList("contacts", ContactType)
+
+    /** Several objects of the type [DetailType]. */
+    data object DetailList : ObjectList("details", DetailType)
 
     /** Address of a link. */
     data object Url : FieldKind<String>("URL", "Address of a link, not meant to be shown.") {
         override fun write(value: String, format: ValueFormat) = format.url(value)
 
         override fun isEmpty(value: String) = value.isBlank()
+
+        override fun of(text: RichText) = text.plainText
     }
 
     /** Path of an image. */

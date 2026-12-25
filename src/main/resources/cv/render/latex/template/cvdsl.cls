@@ -157,6 +157,10 @@
 % contain a comma or "...".
 \newcommand\cv@tags{\cvdslFieldItems{tags}{\cv@tag}{ }}
 
+% The fields that the CV adds to an entry, on one line that can wrap between them.
+\cvdslObjectLayout{detail}{\textbf{\cvdslField{label}:} \cvdslField{value}}
+\newcommand\cv@details{\cvdslFieldItems{details}{}{ \textperiodcentered\ }\strut}
+
 % \cv@emptyline — the space below a box that takes the whole line.
 \newcommand\cv@emptyline{\linebreak\null}
 
@@ -243,18 +247,24 @@
 %%
 %% Page breaks are allowed between entries only: an entry never splits, and a
 %% section title always stays with the first entry. longtable itself allows a
-%% break right before the table (\penalty\z@ in \LT@start); every longtable
-%% here follows a section title, so that breakpoint is removed. \LT@start is
-%% defined under expl3 syntax, so it is edited as a token list rather than
-%% retokenized with \patchcmd.
+%% break right before the table (\penalty\z@ in \LT@start), and forces one if the
+%% first row does not fit on the page (\vfil\break); every longtable here follows a
+%% section title, so both are removed, and TeX breaks the page before the title.
+%% \LT@start is defined under expl3 syntax, so it is edited as a token list rather
+%% than retokenized with \patchcmd.
 
 \ExplSyntaxOn
-\tl_if_in:NnTF \LT@start { \penalty \z@ }
-  { \tl_greplace_once:Nnn \LT@start { \penalty \z@ } { \penalty \@M } }
+\cs_new_protected:Npn \cv@keepwithtitle #1#2
   {
-    \ClassError { cvdsl } { Cannot~keep~section~titles~with~their~first~entry }
-      { The~installed~longtable~package~no~longer~defines~\token_to_str:N \LT@start~as~expected. }
+    \tl_if_in:NnTF \LT@start {#1}
+      { \tl_greplace_once:Nnn \LT@start {#1} {#2} }
+      {
+        \ClassError { cvdsl } { Cannot~keep~section~titles~with~their~first~entry }
+          { The~installed~longtable~package~no~longer~defines~\token_to_str:N \LT@start~as~expected. }
+      }
   }
+\cv@keepwithtitle { \penalty \z@ } { \penalty \@M }
+\cv@keepwithtitle { \vfil \break } { }
 \ExplSyntaxOff
 
 \cvdslSectionLayout{*}{%
@@ -279,7 +289,8 @@
   \cv@emptyline
 }
 
-\cvdslObjectLayout{skill}{\textbf{\cvdslField{category}} & \cvdslField{skills}\cvdslMark\\}
+\cvdslObjectLayout{skill}{%
+  \textbf{\cvdslField{category}} & \cvdslField{skills}\cvdslIfField{details}{\newline\cv@details}{}\cvdslMark\\}
 
 %% ─── Works (experience / teaching) ──────────────────────────────────────────
 %% Header line: bold role, small-caps company, location — dates flushed right.
@@ -292,7 +303,8 @@
     \textbf{\cvdslField{role}, \textsc{\cvdslField{company}}\cvdslIfField{location}{, \cvdslField{location}}{}}%
     \hfill\textbf{\cvdslField{dates}}}\\*
   \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \begin{minipage}[t]{\dimexpr(\linewidth)}\cvdslField{description}\end{minipage}%
+    \begin{minipage}[t]{\dimexpr(\linewidth)}\cvdslField{description}%
+      \cvdslIfField{details}{\par\cv@details}{}\end{minipage}%
     \cvdslIfField{tags}{\\\footnotesize\cv@tags}{\footnotesize}\cvdslMark\\
   \end{minipage}\\%
 }
@@ -304,7 +316,28 @@
     \textbf{\textsc{\cvdslField{name}}}\cvdslIfField{company}{, \textbf{\cvdslField{company}}}{}%
     \hfill\textbf{\cvdslField{dates}}\smallskip\\
     \cvdslField{description}\par
+    \cvdslIfField{details}{\cv@details\par}{}%
     \cvdslIfField{tags}{\smallskip\footnotesize\cv@tags\cvdslMark\\}{\cvdslMark\footnotesize\mbox{}}%
+  \end{minipage}\\%
+}
+
+%% ─── Types that a CV defines itself ─────────────────────────────────────────
+%% The layout for talks, certifications and so on, unless there is one for the
+%% type. An entry with a heading only takes one line. After any other entry there
+%% is an empty line of the size of tags, like after a position or a project.
+
+\newcommand\cv@ifitembody[2]{%
+  \cvdslIfField{description}{#1}{\cvdslIfField{details}{#1}{\cvdslIfField{tags}{#1}{#2}}}}
+
+\cvdslObjectLayout{item}{%
+  \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
+    \textbf{\cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{\cvdslField{title}}}{\cvdslField{title}}}%
+    \cvdslIfField{subtitle}{, \cvdslField{subtitle}}{}%
+    \hfill\textbf{\cvdslField{dates}}\cvdslMark\strut\par
+    \cvdslIfField{description}{\cvdslField{description}\par}{}%
+    \cvdslIfField{details}{\cv@details\par}{}%
+    \cvdslIfField{tags}{\smallskip{\footnotesize\cv@tags\par}}{}%
+    \cv@ifitembody{\cvdslMark\footnotesize\mbox{}}{}%
   \end{minipage}\\%
 }
 
@@ -322,6 +355,7 @@
     \cvdslField{degree}%
     \cvdslIfField{institution}{: \textbf{\cvdslField{institution}}}{}%
     \cvdslIfField{location}{\cvdslIfField{institution}{, }{: }\cvdslField{location}}{}%
+    \cvdslIfField{details}{\newline\cv@details}{}%
     \cvdslMark
   \end{minipage}\\%
 }
@@ -363,6 +397,7 @@
     \cvdslIfField{company}
       {\textsc{\cvdslField{company}}\cvdslIfField{dates}{, \cvdslField{dates}}{}\par}
       {\cvdslIfField{dates}{\cvdslField{dates}\par}{}}%
+    \cvdslIfField{details}{\cvdslFieldItems{details}{}{\par}\par}{}%
     \cvdslIfField{contacts}{\smallskip\cvdslField{contacts}}{}%
   \end{minipage}%
   \ignorespaces

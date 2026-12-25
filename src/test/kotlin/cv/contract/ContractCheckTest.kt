@@ -2,6 +2,7 @@ package cv.contract
 
 import cv.contract.check.ContractCheck
 import cv.contract.check.ContractSamples
+import cv.model.RenderTarget
 import cv.render.markdown.MarkdownLayouts
 import cv.render.markdown.MarkdownRenderer
 import cv.render.web.WebRenderer
@@ -51,6 +52,35 @@ class ContractCheckTest {
     }
 
     @Test
+    fun `Markdown shows the fields and types that a CV adds`() {
+        MarkdownRenderer.render(ContractSamples.complete, directory)
+        val markdown = directory.resolve("cv.md").readText()
+
+        assertContains(markdown, "- Added notes to it.\n\nTeam size: 2 · Budget: 100% {private}\n\n`Algorithms`")
+        assertContains(markdown, "| Technical | Algorithms, Bernoulli numbers · Level: Expert |\n")
+        assertContains(markdown, "A method for Bernoulli numbers.\n\nPages: 66\n\n`Research`")
+        assertContains(markdown, "London · Tutor: Augustus De Morgan\n")
+        assertContains(markdown, "1833 – 1852 · Relation: Co-author\n")
+        assertContains(
+            markdown,
+            """
+            ## Talks
+
+            ### [Notes on the Engine & more](https://example.com/talk_1#notes)
+            [Royal Society](https://example.com/society) · June 1843
+
+            How a machine could write music.
+
+            - With a demonstration.
+
+            Room: Main hall · Audience: **300** people
+
+            `Music` · `Cards, punched`
+            """.trimIndent(),
+        )
+    }
+
+    @Test
     fun `missing layouts are reported by name`() {
         val layouts = CvContract.objectTypes.toSet() - RefereeType - SkillType
         assertEquals(
@@ -81,6 +111,10 @@ class ContractCheckTest {
         }
         val error = assertFailsWith<IllegalStateException> { ObjectLayouts("sidebar", emptyMap()).render(skill) }
         assertEquals("Template \"sidebar\" has no layout for \"skill\"", error.message)
+
+        val talks = ContractSamples.minimal.toDocument(RenderTarget.MARKDOWN).sections.last().objects
+        val own = assertFailsWith<IllegalStateException> { ObjectLayouts("sidebar", emptyMap()).render(talks.first()) }
+        assertEquals("Template \"sidebar\" has no layout for \"talk\" or \"item\"", own.message)
     }
 
     @Test
@@ -119,6 +153,10 @@ class ContractCheckTest {
             ## References
 
             ### Charles Babbage
+
+            ## Talks
+
+            ### First talk
 
             """.trimIndent(),
             directory.resolve("cv.md").readText(),

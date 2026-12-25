@@ -18,15 +18,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class CvContractTest {
-    private val allTypes = listOf(DocumentType, ContactType, SectionType) + CvContract.objectTypes
+    private val allTypes = listOf(DocumentType, ContactType, SectionType, DetailType) + CvContract.objectTypes
 
     @Test
-    fun `every kind of section has its own object type`() {
+    fun `every kind of section has its own object type, and one is for the types of a CV`() {
         assertEquals(
-            listOf("summary", "work", "skill", "project", "education", "referee"),
+            listOf("summary", "work", "skill", "project", "education", "referee", "item"),
             CvContract.objectTypes.map { it.typeName },
         )
-        assertEquals(CvContract.objectTypes.size, CvContract.sectionKinds.size)
+        assertEquals(CvContract.objectTypes - ItemType, CvContract.sectionKinds.map { it.objectType })
     }
 
     @Test
@@ -44,7 +44,7 @@ class CvContractTest {
     fun `an unknown field name fails with the names that exist`() {
         assertSame(SkillType.category, SkillType.field("category"))
         val error = assertFailsWith<IllegalArgumentException> { SkillType.field("categroy") }
-        assertEquals("\"skill\" has no field \"categroy\". Its fields are: category, skills", error.message)
+        assertEquals("\"skill\" has no field \"categroy\". Its fields are: category, skills, details", error.message)
     }
 
     @Test

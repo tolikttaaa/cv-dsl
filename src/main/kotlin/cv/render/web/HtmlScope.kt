@@ -1,6 +1,7 @@
 package cv.render.web
 
 import cv.contract.ContactType
+import cv.contract.DetailType
 import cv.contract.DocumentType
 import cv.contract.FieldKind
 import cv.contract.ObjectType
@@ -24,7 +25,7 @@ internal class HtmlScope private constructor(private val objects: List<Names>, p
     /** The scope inside a block that repeats the items of [value]. */
     fun inside(value: HtmlValue): HtmlScope {
         val names = when (value) {
-            is HtmlValue.OfField -> contact.takeIf { value.field.kind == FieldKind.ContactList }
+            is HtmlValue.OfField -> (value.field.kind as? FieldKind.ObjectList)?.let { names(it.type) }
             HtmlValue.Contacts -> contact
             HtmlValue.Sections, HtmlValue.RemainingSections, is HtmlValue.Section -> Names(SectionType)
             else -> null
@@ -93,12 +94,14 @@ internal class HtmlScope private constructor(private val objects: List<Names>, p
         val section = HtmlScope(Names(SectionType, mapOf("objects" to HtmlValue.Objects)), document)
 
         /** Scope of the layout of an object. */
-        fun of(type: ObjectType): HtmlScope =
-            if (type == ContactType) {
-                // It does not always belong to a section. It is one of the contacts, so it cannot contain them.
-                HtmlScope(contact, Names(DocumentType))
-            } else {
-                HtmlScope(Names(type), Names(SectionType), document)
-            }
+        fun of(type: ObjectType): HtmlScope = when (type) {
+            // It does not always belong to a section. It is one of the contacts, so it cannot contain them.
+            ContactType -> HtmlScope(contact, Names(DocumentType))
+            // It belongs to objects of different types.
+            DetailType -> HtmlScope(names(type), document)
+            else -> HtmlScope(names(type), Names(SectionType), document)
+        }
+
+        private fun names(type: ObjectType) = if (type == ContactType) contact else Names(type)
     }
 }

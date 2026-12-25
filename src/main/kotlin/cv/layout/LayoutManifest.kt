@@ -1,5 +1,8 @@
 package cv.layout
 
+import cv.contract.ItemType
+import cv.model.CustomItem
+import cv.model.CustomSection
 import cv.model.Cv
 import cv.model.EducationSection
 import cv.model.PageFit
@@ -9,6 +12,7 @@ import cv.model.Section
 import cv.model.SkillsSection
 import cv.model.SummarySection
 import cv.model.WorksSection
+import cv.model.plainText
 
 /**
  * One element of the PDF whose pages are tracked: a section or one of its
@@ -136,6 +140,10 @@ internal data class LayoutManifest(val maxPages: Int?, val elements: List<Layout
             is ProjectsSection -> projects.map { it.name to it.pageFit }
             is EducationSection -> entries.map { it.years to it.pageFit }
             is ReferencesSection -> referees.map { it.name to it.pageFit }
+            is CustomSection -> items.map { it.title to it.pageFit }
         }
+
+        private val CustomItem.title: String
+            get() = fields.find { it.name == ItemType.title.name }?.value?.plainText.orEmpty()
     }
 }

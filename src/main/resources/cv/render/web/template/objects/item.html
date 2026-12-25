@@ -1,0 +1,23 @@
+{{! An entry of a type that a CV defines itself. It can have a heading only. }}
+<div class="item-card">
+  <div class="work-header">
+    <div>
+      <h3 class="item-title">{{#url}}<a href="{{url}}" target="_blank" rel="noopener">{{title}}</a>{{/url}}{{^url}}{{title}}{{/url}}</h3>
+      {{#subtitle}}
+      <div class="item-sub">{{.}}</div>
+      {{/subtitle}}
+    </div>
+    {{#dates}}
+    <div class="work-dates">{{.}}</div>
+    {{/dates}}
+  </div>
+  {{#description}}
+  <div class="work-desc">{{.}}</div>
+  {{/description}}
+  {{?details}}
+  <div class="details">{{details}}</div>
+  {{/details}}
+  {{?tags}}
+  <div class="tags">{{#tags}}<span class="tag">{{.}}</span>{{/tags}}</div>
+  {{/tags}}
+</div>

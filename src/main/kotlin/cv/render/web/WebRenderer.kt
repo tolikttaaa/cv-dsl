@@ -25,7 +25,8 @@ object WebRenderer : CvRenderer {
         require(visible.sections.isNotEmpty()) { "A web portfolio requires at least one section" }
         visible.validateForRendering()
         Files.createDirectories(outDir)
-        outDir.resolve("index.html").toFile().writeText(WebTemplate.layouts.render(cv.toDocument(RenderTarget.WEB)))
+        val document = cv.toDocument(RenderTarget.WEB)
+        outDir.resolve("index.html").toFile().writeText(WebTemplate.layouts(document.types).render(document))
         WebTemplate.extractTo(outDir)
     }
 }

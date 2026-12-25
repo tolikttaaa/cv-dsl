@@ -2,7 +2,9 @@ package cv.render.markdown
 
 import cv.contract.ContactType
 import cv.contract.ContractObject
+import cv.contract.DetailType
 import cv.contract.EducationType
+import cv.contract.ItemType
 import cv.contract.ObjectLayouts
 import cv.contract.ProjectType
 import cv.contract.RefereeType
@@ -22,6 +24,7 @@ internal object MarkdownLayouts {
             SkillType to ::skill,
             EducationType to ::education,
             RefereeType to ::referee,
+            ItemType to ::item,
         ),
     )
 
@@ -33,6 +36,7 @@ internal object MarkdownLayouts {
             MarkdownText.escape(work[WorkType.dates]),
         ),
         description = work[WorkType.description],
+        fields = work[WorkType.details],
         tags = work[WorkType.tags],
     )
 
@@ -43,19 +47,43 @@ internal object MarkdownLayouts {
             project[ProjectType.dates]?.let(MarkdownText::escape),
         ),
         description = project[ProjectType.description],
+        fields = project[ProjectType.details],
         tags = project[ProjectType.tags],
     )
 
-    private fun entry(title: String, details: List<String?>, description: Description?, tags: List<String>?): String =
+    /** The general layout of a type that a CV defines itself. */
+    private fun item(item: ContractObject): String = entry(
+        title = item[ItemType.title],
+        url = item[ItemType.url],
+        details = listOf(
+            item[ItemType.subtitle]?.let(MarkdownText::markdown),
+            item[ItemType.dates]?.let(MarkdownText::escape),
+        ),
+        description = item[ItemType.description],
+        fields = item[ItemType.details],
+        tags = item[ItemType.tags],
+    )
+
+    @Suppress("LongParameterList") // One for each part of an entry.
+    private fun entry(
+        title: String,
+        details: List<String?>,
+        description: Description?,
+        fields: List<ContractObject>?,
+        tags: List<String>?,
+        url: String? = null,
+    ): String =
         listOf(
-            heading(title, details),
+            heading(title, details, url),
             description?.let(MarkdownText::markdown),
+            fields?.let(::details),
             tags?.joinToString(separator = " · ") { "`${it.replace("`", "")}`" },
         ).joinBlocks()
 
     private fun skill(skill: ContractObject): String {
         val skills = MarkdownText.escape(skill[SkillType.skills].joinToString())
-        return "| ${MarkdownText.escape(skill[SkillType.category])} | $skills |"
+        val value = listOf(skills, skill[SkillType.details]?.let(::details)).joinPresent(" · ")
+        return "| ${MarkdownText.escape(skill[SkillType.category])} | $value |"
     }
 
     private fun education(education: ContractObject): String {
@@ -64,7 +92,8 @@ internal object MarkdownLayouts {
             education[EducationType.location]?.let(MarkdownText::escape),
         ).joinPresent(", ")
         val text = listOf(MarkdownText.markdown(education[EducationType.degree]), place).joinPresent(": ")
-        return "- **${MarkdownText.escape(education[EducationType.dates])}** — $text"
+        val content = listOf(text, education[EducationType.details]?.let(::details)).joinPresent(" · ")
+        return "- **${MarkdownText.escape(education[EducationType.dates])}** — $content"
     }
 
     private fun referee(referee: ContractObject): String {
@@ -74,7 +103,7 @@ internal object MarkdownLayouts {
             referee[RefereeType.dates]?.let(MarkdownText::escape),
         )
         return listOf(
-            heading(referee[RefereeType.name], details),
+            heading(referee[RefereeType.name], details + referee[RefereeType.details]?.let(::details)),
             referee[RefereeType.contacts]?.joinToString(" · ", transform = ::contact),
         ).joinLines()
     }
@@ -83,6 +112,11 @@ internal object MarkdownLayouts {
     fun contact(contact: ContractObject): String =
         MarkdownText.link(MarkdownText.escape(contact[ContactType.text]), contact[ContactType.url])
 
-    private fun heading(title: String, details: List<String?>): String =
-        listOf("### ${MarkdownText.escape(title)}", details.joinPresent(" · ")).joinLines()
+    /** The fields that the CV adds, on one line. */
+    private fun details(details: List<ContractObject>): String = details.joinToString(" · ") {
+        "${MarkdownText.escape(it[DetailType.label])}: ${MarkdownText.markdown(it[DetailType.value])}"
+    }
+
+    private fun heading(title: String, details: List<String?>, url: String? = null): String =
+        listOf("### ${MarkdownText.link(MarkdownText.escape(title), url)}", details.joinPresent(" · ")).joinLines()
 }
