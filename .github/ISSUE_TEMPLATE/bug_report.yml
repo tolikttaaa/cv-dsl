@@ -7,7 +7,7 @@ body:
     id: version
     attributes:
       label: cv-dsl version
-      placeholder: v0.5.0 # x-release-please-version
+      placeholder: v0.6.0 # x-release-please-version
     validations:
       required: true
   - type: dropdown
