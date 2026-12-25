@@ -20,9 +20,10 @@ import java.io.File
 
 /**
  * Compiles generated LaTeX sources twice so references and page data settle,
- * then verifies the PDF layout rules (page limit, per-element page rules)
- * against the pages LuaLaTeX recorded. Any violated rule fails the task; the
- * compiled PDF is still written so the layout can be inspected.
+ * then verifies that nothing is cut off at the end of a page and that the PDF
+ * layout rules (page limit, per-element page rules) hold on the pages LuaLaTeX
+ * recorded. Any problem fails the task; the compiled PDF is still written so the
+ * layout can be inspected.
  */
 @DisableCachingByDefault(because = "Output depends on the locally installed LuaLaTeX distribution")
 abstract class CompileCvPdfTask : DefaultTask() {
@@ -75,10 +76,10 @@ abstract class CompileCvPdfTask : DefaultTask() {
             }
         }
         logger.lifecycle("Compiled ${pdfFile.get().asFile}")
-        verifyLayout(latexDir, outputDir.resolve("${mainFile.nameWithoutExtension}.${PageMarks.EXTENSION}"))
+        verifyLayout(latexDir, outputDir.resolve("${mainFile.nameWithoutExtension}.${PageMarks.EXTENSION}"), log)
     }
 
-    private fun verifyLayout(latexDir: File, marksFile: File) {
+    private fun verifyLayout(latexDir: File, marksFile: File, log: File) {
         val manifestFile = latexDir.resolve(LayoutManifest.FILE_NAME)
         if (!manifestFile.isFile) {
             logger.info("No PDF layout manifest in $latexDir; skipping layout verification.")
@@ -94,15 +95,21 @@ abstract class CompileCvPdfTask : DefaultTask() {
             }
             return
         }
-        val report = PdfLayoutReport.of(manifest, PageMarks.parse(marksFile.readText()))
+        val marks = PageMarks.parse(marksFile.readText())
+        val report = log.useLines { PdfLayoutReport.of(manifest, marks, it) }
         val reportFile = layoutReportFile.orNull?.asFile
         reportFile?.apply { parentFile.mkdirs() }?.writeText(report.render())
-        val violations = report.violations
-        if (violations.isNotEmpty()) {
+        if (report.problems.isNotEmpty()) {
             throw GradleException(
                 buildString {
                     appendLine("${report.summary}:")
-                    violations.forEach { appendLine("  - $it") }
+                    report.problems.forEach { appendLine("  - $it") }
+                    if (report.cutOff.isNotEmpty()) {
+                        appendLine(
+                            "Let the page break inside such an element: put allowPageBreak() between paragraphs, " +
+                                "bullets or rows of skills.",
+                        )
+                    }
                     append("Shorten the content or lower fontSize in the CV's pdf { } block")
                     append(reportFile?.let { "; every element's pages are listed in $it." } ?: ".")
                 },

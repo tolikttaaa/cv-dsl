@@ -33,6 +33,8 @@ class ContractReferenceTest {
         table("Kind", "What a template gets")
         kinds().forEach { row(it.name, it.description) }
         appendLine()
+        appendLine(PAGE_BREAKS)
+        appendLine()
         appendLine("## Document, contacts and sections")
         listOf(DocumentType, ContactType, SectionType).forEach { type(it) }
         appendLine()
@@ -97,6 +99,18 @@ class ContractReferenceTest {
             the names. For LaTeX templates, the header of
             [`cvdsl-base.sty`](../src/main/resources/cv/render/latex/template/cvdsl-base.sty)
             lists the commands.
+        """.trimIndent()
+
+        val PAGE_BREAKS = """
+            ## Page breaks
+
+            A CV can choose places where the PDF can continue on the next page: between the
+            parts of a value of the kind `blocks`, between the items of a bullet list, and
+            between the objects of a `skills` section. A LaTeX template gets them as
+            `\cvdslAllowPageBreak` inside the value or between the objects. It puts everything
+            that should not split anywhere else into `\cvdslKeepTogether{…}`. The build fails if
+            the end of an object is cut off, so a layout needs a `\cvdslMark` there. HTML
+            templates get nothing, because a web page has no pages.
         """.trimIndent()
 
         val ADDITIONS = """

@@ -5,9 +5,9 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /**
- * The LaTeX files bundled with the library: `cvdsl-base.sty`, which defines the
- * commands of the generated sources, the built-in template `cvdsl.cls` and the
- * Source Sans Pro font files it loads with the `localFont` option.
+ * The LaTeX files bundled with the library: `cvdsl-base.sty` and `cvdsl-base.lua`,
+ * which define the commands of the generated sources, the built-in template
+ * `cvdsl.cls` and the Source Sans Pro font files it loads with the `localFont` option.
  *
  * Shipping the template as classpath resources keeps the library
  * self-contained: consumers only provide content (and a photo) and get a
@@ -22,7 +22,7 @@ internal object LatexTemplate {
      * directory. Kept as an explicit list because classpath directories
      * cannot be enumerated portably (directory vs. jar packaging).
      */
-    private val FILES = listOf("cvdsl-base.sty", "cvdsl.cls", "fonts/OFL.txt") + listOf(
+    private val FILES = listOf("cvdsl-base.sty", "cvdsl-base.lua", "cvdsl.cls", "fonts/OFL.txt") + listOf(
         "Black", "BlackIt", "Bold", "BoldIt", "ExtraLight", "ExtraLightIt",
         "It", "Light", "LightIt", "Regular", "Semibold", "SemiboldIt",
     ).map { "fonts/SourceSansPro-$it.otf" }

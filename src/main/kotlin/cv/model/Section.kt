@@ -108,6 +108,8 @@ data class SkillsSection(
     /** Render targets this section appears in. */
     override val scope: RenderScope = RenderScope.all,
     override val pageFit: PageFit = PageFit.Anywhere,
+    /** Where the PDF can continue on the next page: after that many [entries]. */
+    val pageBreaks: Set<Int> = emptySet(),
 ) : Section
 
 /** One personal project inside a [ProjectsSection]. */

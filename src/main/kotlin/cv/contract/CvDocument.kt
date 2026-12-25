@@ -41,8 +41,15 @@ internal class CvDocument(
  * @property fields The [SectionType] object.
  * @property entries The content, all of the same type and at least one.
  * @property pageFit Where the whole section must land in the PDF.
+ * @property pageBreaks Where the PDF can continue on the next page, for a section that stays together otherwise:
+ *   after that many [entries].
  */
-internal class ContractSection(val fields: ContractObject, val entries: List<ContractEntry>, val pageFit: PageFit) {
+internal class ContractSection(
+    val fields: ContractObject,
+    val entries: List<ContractEntry>,
+    val pageFit: PageFit,
+    val pageBreaks: Set<Int> = emptySet(),
+) {
     /** Unique name in the CV. */
     val id: String get() = fields[SectionType.id]
 
@@ -151,7 +158,11 @@ private fun Section.toContractSection(types: CvTypes, target: RenderTarget): Con
         it[SectionType.title] = shownTitle
         it[SectionType.icon] = icon
     }
-    return ContractSection(fields, toEntries(types, target), pageFit)
+    val pageBreaks = when (this) {
+        is SkillsSection -> pageBreaks.between(entries.map { it.scope.includes(target) })
+        else -> emptySet()
+    }
+    return ContractSection(fields, toEntries(types, target), pageFit, pageBreaks)
 }
 
 /** How error messages name this section. */

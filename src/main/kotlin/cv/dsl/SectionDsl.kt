@@ -62,6 +62,7 @@ class WorksBuilder {
 @CvDsl
 class SkillsBuilder {
     internal val entries = mutableListOf<SkillEntry>()
+    internal val pageBreaks = mutableSetOf<Int>()
 
     /**
      * Adds a row: a [category] and the [skills] belonging to it.
@@ -78,6 +79,15 @@ class SkillsBuilder {
         fields: List<CustomField> = emptyList(),
     ) {
         entries += SkillEntry(category, skills, scope, pageFit, fields)
+    }
+
+    /**
+     * Lets the PDF continue on the next page between the rows before and after
+     * this call. Without it, all rows stay on one page. Other formats ignore the
+     * call.
+     */
+    fun allowPageBreak() {
+        pageBreaks += entries.size
     }
 }
 

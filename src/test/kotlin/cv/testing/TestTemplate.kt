@@ -27,6 +27,16 @@ internal class TestTemplate(private val name: String, private val source: String
             .lines().filter { it.startsWith("%%   ") && "…" !in it }
             .joinToString("\n") { it.removePrefix("%%   ") }
 
+        /** The source of the documented example, called "plain", with layouts for the types that it leaves out. */
+        val plain: String = documentedExample + "\n" + """
+            \cvdslObjectLayout{summary}{\cvdslField{description}\cvdslMark\par}
+            \cvdslObjectLayout{skill}{\cvdslField{category}: \cvdslField{skills}\cvdslMark\par}
+            \cvdslObjectLayout{project}{\cvdslField{name}\cvdslMark\par}
+            \cvdslObjectLayout{education}{\cvdslField{degree}\cvdslMark\par}
+            \cvdslObjectLayout{referee}{\cvdslField{name}, \cvdslField{contacts}\cvdslMark\par}
+            \cvdslObjectLayout{item}{\cvdslField{title}\cvdslMark\par}
+        """.trimIndent()
+
         private fun resource(path: String): String =
             checkNotNull(TestTemplate::class.java.getResource("/cv/render/latex/$path")).readText()
     }

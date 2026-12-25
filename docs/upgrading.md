@@ -86,6 +86,12 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   and education entries move by a few points if they have no tags, no text or
   several lines. The space was too small after some of them and too large after
   others. Entries with text and tags do not move. Check the page breaks of your CV.
+- **`generatePdf` fails if something is cut off at the end of a page.** An entry, a
+  summary or a skills section that is longer than a page used to lose its end without
+  a message. Shorten it, or choose where it can split with `allowPageBreak()`, see
+  [Page breaks in long entries](../README.md#page-breaks-in-long-entries).
+- **The LaTeX sources have a new file, `cvdsl-base.lua`.** This matters only if you
+  copy single files out of `build/latex`: `cvdsl-base.sty` needs it.
 - **Section titles stay with their first entry in the PDF.** If the first entry
   did not fit on the page, its section title used to stay alone at the end of the
   page. Now both move to the next page, so check the page breaks of your CV.

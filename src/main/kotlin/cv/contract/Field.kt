@@ -68,14 +68,19 @@ sealed class FieldKind<V : Any>(val name: String, val description: String) {
         "Paragraphs and bullet lists of rich text. None of them is empty.",
     ) {
         /** Without the parts that a loop in the CV left empty. LaTeX does not even accept an empty list. */
-        override fun normalize(value: Description) = Description(
-            value.blocks.mapNotNull { block ->
+        override fun normalize(value: Description): Description {
+            val blocks = value.blocks.map { block ->
                 when (block) {
                     is Paragraph -> block.takeUnless { StyledText.isEmpty(it.text) }
-                    is Bullets ->
-                        Bullets(block.items.filterNot(StyledText::isEmpty)).takeUnless { it.items.isEmpty() }
+                    is Bullets -> normalize(block).takeUnless { it.items.isEmpty() }
                 }
-            },
+            }
+            return Description(blocks.filterNotNull(), value.pageBreaks.between(blocks.map { it != null }))
+        }
+
+        private fun normalize(list: Bullets) = Bullets(
+            items = list.items.filterNot(StyledText::isEmpty),
+            pageBreaks = list.pageBreaks.between(list.items.map { !StyledText.isEmpty(it) }),
         )
 
         override fun write(value: Description, format: ValueFormat) = format.blocks(value)

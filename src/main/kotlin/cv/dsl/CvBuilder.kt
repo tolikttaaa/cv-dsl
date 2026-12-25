@@ -146,14 +146,16 @@ class CvBuilder {
         pageFit: PageFit = PageFit.Anywhere,
         block: SkillsBuilder.() -> Unit,
     ) {
+        val table = SkillsBuilder().apply(block)
         sections += SkillsSection(
             id = id,
             title = title,
             webTitle = webTitle,
             icon = icon,
-            entries = SkillsBuilder().apply(block).entries.toList(),
+            entries = table.entries.toList(),
             scope = scope,
             pageFit = pageFit,
+            pageBreaks = table.pageBreaks.toSet(),
         )
     }
 

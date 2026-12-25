@@ -11,6 +11,7 @@ import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -35,7 +36,7 @@ class PdfLayoutVerificationTest {
 
     @Test
     fun `passes and reports placements when every rule holds`() {
-        val task = compileTask(marks = "mark summary 1\\nmark experience 1\\nmark experience/1 1\\npages 2\\n")
+        val task = compileTask(marks = marks("summary" to 1, "experience" to 1, "experience/1" to 1, pages = 2))
         task.compile()
 
         val report = task.layoutReportFile.get().asFile.readText()
@@ -45,7 +46,7 @@ class PdfLayoutVerificationTest {
 
     @Test
     fun `fails with every violated rule after writing the PDF and the report`() {
-        val task = compileTask(marks = "mark summary 1\\nmark experience 1\\nmark experience/1 2\\npages 3\\n")
+        val task = compileTask(marks = marks("summary" to 1, "experience" to 1, "experience/1" to 2, pages = 3))
 
         val error = assertFailsWith<GradleException> { task.compile() }
         val message = error.message.orEmpty()
@@ -55,6 +56,16 @@ class PdfLayoutVerificationTest {
         assertTrue(message.contains("cv-layout.txt"))
         assertTrue(task.pdfFile.get().asFile.isFile)
         assertReportRow(task.layoutReportFile.get().asFile.readText(), "pages 1–2", "on page 1", "Experience", true)
+    }
+
+    @Test
+    fun `fails if content is cut off and explains how to split it`() {
+        val withoutRules = LayoutManifest(null, manifest.elements.map { it.copy(pageFit = PageFit.Anywhere) })
+        val task = compileTask(marks = "mark experience/1 1 -90pt -40pt\\npages 1\\n", manifest = withoutRules)
+
+        val message = assertFailsWith<GradleException> { task.compile() }.message.orEmpty()
+        assertContains(message, "  - Experience › Engineer, Azul does not fit on page 1, so its end is cut off\n")
+        assertContains(message, "put allowPageBreak() between paragraphs, bullets or rows of skills")
     }
 
     @Test
@@ -85,6 +96,10 @@ class PdfLayoutVerificationTest {
         val expected = project.layout.buildDirectory.file("cv-layout.txt").get().asFile
         assertEquals(expected, task.layoutReportFile.get().asFile)
     }
+
+    /** Page marks of elements that are not cut off, written as `printf` needs them. */
+    private fun marks(vararg elements: Pair<String, Int>, pages: Int): String =
+        elements.joinToString("") { (key, page) -> "mark $key $page 9pt 9pt\\n" } + "pages $pages\\n"
 
     /** Registers a [CompileCvPdfTask] with a [fakeLualatex] that records [marks]. */
     private fun compileTask(

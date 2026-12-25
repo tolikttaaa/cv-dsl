@@ -38,6 +38,35 @@ class LatexTextTest {
     }
 
     @Test
+    fun `writes the places where a page can break`() {
+        val description = DescriptionBuilder().apply {
+            paragraph("Intro")
+            allowPageBreak()
+            bullets {
+                item("first")
+                allowPageBreak()
+                item("second")
+            }
+        }.build()
+
+        assertEquals(
+            """
+            Intro
+
+            \cvdslAllowPageBreak
+
+            \begin{itemize}
+              \item {first}
+
+              \cvdslAllowPageBreak
+              \item {second}
+            \end{itemize}
+            """.trimIndent(),
+            LatexValues.blocks(description),
+        )
+    }
+
+    @Test
     fun `renders paragraphs and bullet lists`() {
         val description = DescriptionBuilder().apply {
             paragraph("Intro & context")

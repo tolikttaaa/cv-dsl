@@ -66,8 +66,16 @@ sealed interface Block
 /** A paragraph of rich text. */
 data class Paragraph(val text: RichText) : Block
 
-/** An unordered bullet list; each item is a run of rich text. */
-data class Bullets(val items: List<RichText>) : Block
+/**
+ * An unordered bullet list; each item is a run of rich text.
+ *
+ * @property pageBreaks Where the PDF can continue on the next page: after that many [items].
+ */
+data class Bullets(val items: List<RichText>, val pageBreaks: Set<Int> = emptySet()) : Block
 
-/** Multi-block body text, e.g. a job description: paragraphs mixed with bullet lists. */
-data class Description(val blocks: List<Block>)
+/**
+ * Multi-block body text, e.g. a job description: paragraphs mixed with bullet lists.
+ *
+ * @property pageBreaks Where the PDF can continue on the next page: after that many [blocks].
+ */
+data class Description(val blocks: List<Block>, val pageBreaks: Set<Int> = emptySet())

@@ -14,10 +14,13 @@ import kotlin.test.assertTrue
 
 /** A CV compiled with the real LuaLaTeX. */
 internal class CompiledPdf(path: Path) {
-    /** A line of text and the distance of its baseline from the top of its page, in points. */
-    private data class Line(val text: String, val baseline: Float)
+    /** A line of text on a [page] and the distance of its baseline from the top of this page, in points. */
+    internal data class Line(val text: String, val page: Int, val baseline: Float)
 
-    private val lines = mutableListOf<Line>()
+    private val mutableLines = mutableListOf<Line>()
+
+    /** All lines in reading order. */
+    val lines: List<Line> get() = mutableLines
 
     /** Text of the document, in reading order. */
     val text: String = Loader.loadPDF(path.toFile()).use { document ->
@@ -25,9 +28,9 @@ internal class CompiledPdf(path: Path) {
             // Called once per word.
             override fun writeString(text: String, positions: List<TextPosition>) {
                 val baseline = positions.first().yDirAdj
-                val line = lines.lastOrNull()?.takeIf { it.baseline == baseline }
-                if (line != null) lines.removeLast()
-                lines += Line(line?.text.orEmpty() + text, baseline)
+                val line = lines.lastOrNull()?.takeIf { it.page == currentPageNo && it.baseline == baseline }
+                if (line != null) mutableLines.removeLast()
+                mutableLines += Line(line?.text.orEmpty() + text, currentPageNo, baseline)
                 super.writeString(text, positions)
             }
         }.apply { sortByPosition = true }.getText(document)
@@ -40,10 +43,12 @@ internal class CompiledPdf(path: Path) {
     }
 
     /** Vertical distance in points between the lines that contain [upper] and [lower]. */
-    fun distance(upper: String, lower: String): Float = baseline(lower) - baseline(upper)
+    fun distance(upper: String, lower: String): Float = line(lower).baseline - line(upper).baseline
 
-    private fun baseline(expected: String): Float =
-        lines.single { expected.squeeze() in it.text.squeeze() }.baseline
+    /** The page that shows [expected]. */
+    fun pageOf(expected: String): Int = line(expected).page
+
+    private fun line(expected: String): Line = lines.single { expected.squeeze() in it.text.squeeze() }
 
     /**
      * Asserts that the PDF shows every one of [expected]. White space and case

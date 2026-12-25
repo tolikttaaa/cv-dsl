@@ -44,6 +44,7 @@ internal fun ContractSection.renderLatexSection(): String = buildString {
     appendLine("}{%")
     objects.forEachIndexed { index, element ->
         // The comments keep line ends between objects from becoming spaces.
+        if (index in pageBreaks) appendLine(LatexValues.PAGE_BREAK.indented())
         appendLine("""\cvdslObject{${LayoutKeys.entry(id, index)}}{${element.type}}{""".indented())
         appendLine(element.latexFields().indented().indented())
         appendLine("}%".indented())

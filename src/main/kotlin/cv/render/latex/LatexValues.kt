@@ -15,20 +15,34 @@ import cv.model.RichText
  * icons of `fontawesome5`, it uses only commands of `cvdsl-base.sty`.
  */
 internal object LatexValues : ValueFormat {
+    /** Marks a place where the page can break. */
+    const val PAGE_BREAK = """\cvdslAllowPageBreak"""
+
     override fun text(value: String): String = LatexText.escape(value)
 
     override fun styledText(value: RichText): String = LatexText.render(value)
 
-    override fun blocks(value: Description): String = value.blocks.joinToString("\n\n") { block ->
-        when (block) {
-            is Paragraph -> styledText(block.text)
-            is Bullets -> buildString {
-                appendLine("""\begin{itemize}""")
-                block.items.forEach { appendLine("""$INDENT\item {${styledText(it)}}""") }
-                append("""\end{itemize}""")
+    override fun blocks(value: Description): String = value.blocks
+        .map { block ->
+            when (block) {
+                is Paragraph -> styledText(block.text)
+                is Bullets -> list(block)
             }
         }
-    }
+        .withPageBreaks(value.pageBreaks)
+        .joinToString("\n\n")
+
+    /** The command only works between paragraphs, so an item before it has to end its paragraph. */
+    private fun list(value: Bullets): String = value.items
+        .map { """\item {${styledText(it)}}""" }
+        .withPageBreaks(value.pageBreaks)
+        .joinToString("\n", prefix = "\\begin{itemize}\n", postfix = "\n\\end{itemize}") {
+            if (it == PAGE_BREAK) "\n$INDENT$it" else INDENT + it
+        }
+
+    /** Adds a command at every place where the page can break. Each place is the number of parts before it. */
+    private fun List<String>.withPageBreaks(places: Set<Int>): List<String> =
+        flatMapIndexed { index, part -> if (index in places) listOf(PAGE_BREAK, part) else listOf(part) }
 
     override fun organization(value: Organization): String {
         val host = value.host?.let { """\cvdslCodeHost{${it.name.lowercase()}}{${text(it.displayName)}}""" }.orEmpty()

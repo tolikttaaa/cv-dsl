@@ -345,8 +345,38 @@ content or lower `fontSize` until the rules hold. Rules that no layout can
 satisfy, such as `OnPage(3)` with `maxPages = 2`, fail generation right away.
 The web and Markdown outputs ignore the `pdf` block and page rules.
 
-The LaTeX layout keeps every entry in one piece and each section title with its
-first entry, so page breaks only fall between entries.
+### Page breaks in long entries
+
+The PDF keeps every entry, every summary and all rows of a skills section in one
+piece, and each section title with its first entry. So a page breaks only between
+entries. If an entry is long, choose where it can continue on the next page:
+
+```kotlin
+work("Engineer", Organization("Analytical Engines"), "London", "2019 – 2024") {
+    paragraph("What the role was about.")
+    allowPageBreak()
+    bullets {
+        item("First result")
+        item("Second result")
+        allowPageBreak()
+        item("Third result")
+    }
+}
+```
+
+- `allowPageBreak()` works between paragraphs and lists of every description and
+  summary, between bullets, and between the rows of a skills section.
+- The PDF breaks there only if the entry does not fit on the rest of the page.
+  Otherwise the call changes nothing.
+- The web page and Markdown ignore it.
+
+If something is longer than a page and has no such place, its end would be cut off.
+Then `generatePdf` fails and names it, also without any page rules:
+
+```text
+PDF layout: 3 pages, content cut off, no page rules declared:
+  - Experience › Engineer, Analytical Engines does not fit on page 2, so its end is cut off
+```
 
 ## Move from JitPack
 

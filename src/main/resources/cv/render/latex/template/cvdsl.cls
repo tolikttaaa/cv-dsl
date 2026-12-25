@@ -239,10 +239,10 @@
 }
 
 %% ─── Section body layout ────────────────────────────────────────────────────
-%% The body of a section is a list of entries. Each one is a box, so it never
-%% splits. A page can break between two entries, but not between the title and the
-%% first one. All entries have the same left edge and the same width, except skills
-%% and references, which have layouts of their own.
+%% The body of a section is a list of entries. An entry stays together, unless the
+%% CV allows a page break in it. A page can break between two entries, but not
+%% between the title and the first one. All entries have the same left edge and the
+%% same width, except skills and references, which have layouts of their own.
 %%
 %% The space between two entries is decided here and must not be a part of the
 %% layouts. It starts at the last baseline of an entry, because the depth of a line
@@ -297,7 +297,7 @@
   \sbox\cv@entrybox{\hskip\cv@entrymargin#1}%
   \ifdim\ht\cv@entrybox<\ht\strutbox \ht\cv@entrybox\ht\strutbox\fi
   \ifdim\dp\cv@entrybox<\dp\strutbox \dp\cv@entrybox\dp\strutbox\fi
-  \box\cv@entrybox
+  \cvdslKeepTogether{\box\cv@entrybox}%
   \penalty\z@
 }
 
@@ -316,8 +316,7 @@
 \cvdslSectionLayout{skills}{%
   \cv@sectiontitle
   \renewcommand{\arraystretch}{1.1}%
-  \begin{tabularx}{\linewidth}{r X}\cvdslObjects\end{tabularx}%
-  \cv@emptyline
+  \cvdslKeepTogether{\begin{tabularx}{\linewidth}{r X}\cvdslObjects\end{tabularx}\cv@emptyline}%
 }
 
 \cvdslObjectLayout{skill}{%
