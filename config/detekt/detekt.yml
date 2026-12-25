@@ -1,0 +1,6 @@
+# Changes to the default Detekt rules.
+style:
+  # Generated HTML and LaTeX mix quotes with line breaks and Kotlin templates,
+  # which raw strings make harder to read.
+  StringShouldBeRawString:
+    active: false

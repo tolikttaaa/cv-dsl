@@ -44,7 +44,7 @@ so the version is declared once:
 ```kotlin
 // build.gradle.kts
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("io.github.tolikttaaa.cv-dsl") version "0.4.0" // x-release-please-version
 }
 
