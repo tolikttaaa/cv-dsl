@@ -77,8 +77,9 @@ created.
 ## Release failure
 
 Do not move or replace an existing tag. Fix the problem on `main`, let CI pass,
-and create a patch release. If artifact upload alone failed, rerun the release
-workflow for the tagged commit; the build remains reproducible from the tag.
+and create a patch release. If only the build or upload of the GitHub Release
+artifacts failed, choose **Re-run failed jobs** in the same run. A new run, or
+**Re-run all jobs**, skips these steps, because the release already exists.
 
 If publishing failed, choose **Re-run failed jobs**. It repeats only the missing
 steps and skips versions that are already released. If the upload itself failed,

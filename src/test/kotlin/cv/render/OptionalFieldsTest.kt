@@ -3,6 +3,7 @@ package cv.render
 import cv.dsl.cv
 import cv.model.Cv
 import cv.model.Organization
+import cv.render.latex.LatexRenderer
 import cv.render.markdown.MarkdownRenderer
 import cv.render.web.WebRenderer
 import cv.testing.compilePdf
@@ -28,6 +29,17 @@ class OptionalFieldsTest {
     }
 
     @Test
+    fun `the LaTeX sources contain one command per tag`() {
+        LatexRenderer.render(document, directory)
+
+        val work = directory.resolve("sections/experience.tex").readText()
+        assertContains(work, """{\cvtag{Work chip} \cvtag{C, C++} \cvtag{CI/CD}}""")
+        assertContains(work, """{\cvtag{1} \cvtag{...} \cvtag{4} \cvtag{100\% \{safe\}}}""")
+        val projects = directory.resolve("sections/projects.tex").readText()
+        assertContains(projects, """{\cvtag{Project chip} \cvtag{Rust, Go} \cvtag{a...z}}""")
+    }
+
+    @Test
     fun `an entry without tags reserves no space for them in the PDF`() {
         val pdf = document.compilePdf(directory)
 
@@ -42,17 +54,23 @@ class OptionalFieldsTest {
     }
 
     @Test
-    fun `an empty location leaves no separator`() {
+    fun `an empty location leaves no separator in the PDF`() {
         val pdf = document.compilePdf(directory)
         pdf.assertContains("Work without tags, Acme 2021", "Degree: School\n")
         assertFalse("Acme," in pdf.text, pdf.text)
         assertFalse("School," in pdf.text, pdf.text)
+    }
 
+    @Test
+    fun `an empty location leaves no separator in Markdown`() {
         MarkdownRenderer.render(document, directory)
         val markdown = directory.resolve("cv.md").readText()
         assertContains(markdown, "**Acme** · 2021\n")
         assertContains(markdown, "Degree: **School**\n")
+    }
 
+    @Test
+    fun `an empty location leaves no separator on the web page`() {
         WebRenderer.render(document, directory)
         val html = directory.resolve("index.html").readText()
         assertContains(html, """<div class="work-sub"><strong>Acme</strong></div>""")

@@ -35,7 +35,7 @@ internal class ConsumerBuild(private val directory: Path) {
                 id("org.jetbrains.kotlin.jvm")
                 id("cv.dsl.generation")
             }
-            dependencies { runtimeOnly(files(${testClasspath.joinToString { "\"$it\"" }})) }
+            dependencies { runtimeOnly(files(${testClasspath.joinToString { "\"${it.invariantSeparatorsPath}\"" }})) }
             cvGeneration {
                 mainClass.set("cv.testing.ConsumerBuildKt")
                 lualatexExecutable.set("$lualatex")
