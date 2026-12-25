@@ -13,11 +13,17 @@ sealed class ObjectType(val typeName: String, val typeDescription: String) {
     private val declared = mutableListOf<Field<*>>()
 
     /** All fields, in the order of their declaration. */
-    val fields: List<Field<*>> get() = declared.toList()
+    open val fields: List<Field<*>> get() = declared.toList()
+
+    /** The type of the [CvContract] that this one extends with fields of a CV, or this type itself. */
+    open val base: ObjectType get() = this
+
+    /** Whether a CV defines this type itself. A template can show its objects with the layout of the [base]. */
+    internal val isOwn: Boolean get() = typeName != base.typeName
 
     /** Returns the field called [name], or fails with a list of the fields that exist. */
-    fun field(name: String): Field<*> = requireNotNull(declared.find { it.name == name }) {
-        "\"$typeName\" has no field \"$name\". Its fields are: ${declared.joinToString()}"
+    fun field(name: String): Field<*> = requireNotNull(fields.find { it.name == name }) {
+        "\"$typeName\" has no field \"$name\". Its fields are: ${fields.joinToString()}"
     }
 
     override fun toString(): String = typeName
@@ -27,6 +33,18 @@ sealed class ObjectType(val typeName: String, val typeDescription: String) {
 
     internal fun <V : Any> optional(name: String, kind: FieldKind<V>, description: String): OptionalField<V> =
         OptionalField(name, kind, description).also(declared::add)
+}
+
+/**
+ * A type of one CV: a type of the contract with the fields that the CV adds, or a
+ * type that the CV defines itself, which is an [ItemType] with more fields.
+ *
+ * @property base Type of the contract. All its fields are part of this type.
+ * @param added Fields that the [base] does not have.
+ */
+internal class ExtendedType(name: String, override val base: ObjectType, added: List<Field<*>>) :
+    ObjectType(name, base.typeDescription) {
+    override val fields: List<Field<*>> = base.fields + added
 }
 
 /** Header, footer and settings that belong to the whole CV. */
@@ -57,7 +75,11 @@ object ContactType : ObjectType(
 /** What every section has, whatever it contains. */
 object SectionType : ObjectType("section", "A titled part of the CV with objects of one type.") {
     val id = required("id", FieldKind.Text, "Unique name of the section in this CV, for example `experience`.")
-    val type = required("type", FieldKind.Text, "One of the section types below.")
+    val type = required(
+        "type",
+        FieldKind.Text,
+        "One of the section types below, or the type of the objects if the CV defines it.",
+    )
     val title = required("title", FieldKind.Text, "Heading. The PDF and the other formats can have different ones.")
     val icon = required("icon", FieldKind.Icon, "Icon that belongs to the heading.")
 }
@@ -75,12 +97,14 @@ object WorkType : ObjectType("work", "One position: employment, teaching and so 
     val dates = required("dates", FieldKind.Text, "Period, for example `May 2021 – January 2023`.")
     val description = optional("description", FieldKind.Blocks, "What the position was about.")
     val tags = optional("tags", FieldKind.TextList, "Keywords, for example technologies.")
+    val details = optional("details", FieldKind.DetailList, "Fields that the CV adds.")
 }
 
 /** One row of the skills table. */
 object SkillType : ObjectType("skill", "A category of skills.") {
     val category = required("category", FieldKind.Text, "Name of the category.")
     val skills = required("skills", FieldKind.TextList, "The skills in it.")
+    val details = optional("details", FieldKind.DetailList, "Fields that the CV adds.")
 }
 
 /** One project. */
@@ -90,6 +114,7 @@ object ProjectType : ObjectType("project", "One project.") {
     val dates = optional("dates", FieldKind.Text, "Period, for example `2022`.")
     val description = optional("description", FieldKind.Blocks, "What the project is about.")
     val tags = optional("tags", FieldKind.TextList, "Keywords, for example technologies.")
+    val details = optional("details", FieldKind.DetailList, "Fields that the CV adds.")
 }
 
 /** One education milestone. */
@@ -98,10 +123,12 @@ object EducationType : ObjectType("education", "One education milestone.") {
     val degree = required(
         "degree",
         FieldKind.StyledText,
-        "Degree or course. An entry that is written as free text has the whole text here and no other fields.",
+        "Degree or course. An entry that is written as free text has the whole text here and no institution or " +
+            "location.",
     )
     val institution = optional("institution", FieldKind.OrganizationName, "School or university.")
     val location = optional("location", FieldKind.Text, "City or country of the institution.")
+    val details = optional("details", FieldKind.DetailList, "Fields that the CV adds.")
 }
 
 /** One professional reference. */
@@ -111,4 +138,23 @@ object RefereeType : ObjectType("referee", "A person who can give a reference.")
     val company = optional("company", FieldKind.OrganizationName, "Where you worked together.")
     val dates = optional("dates", FieldKind.Text, "When you worked together.")
     val contacts = optional("contacts", FieldKind.ContactList, "How to reach the person, never an `address`.")
+    val details = optional("details", FieldKind.DetailList, "Fields that the CV adds.")
+}
+
+/** One entry of a type that a CV defines itself, for example a talk or a certification. */
+object ItemType : ObjectType("item", "An entry of a type that the CV defines, for example a talk.") {
+    val title = required("title", FieldKind.Text, "Name of the entry.")
+    val subtitle = optional("subtitle", FieldKind.StyledText, "Second part of the heading, for example who issued it.")
+    val dates = optional("dates", FieldKind.Text, "Date or period.")
+    val url = optional("url", FieldKind.Url, "Where the title links to.")
+    val description = optional("description", FieldKind.Blocks, "What the entry is about.")
+    val tags = optional("tags", FieldKind.TextList, "Keywords.")
+    val details = optional("details", FieldKind.DetailList, "Fields that the CV adds.")
+}
+
+/** One field that a CV adds. Besides, an object has this field under its [name]. */
+object DetailType : ObjectType("detail", "A field that the CV adds to an object.") {
+    val name = required("name", FieldKind.Text, "Name of the field, for example `teamSize`.")
+    val label = required("label", FieldKind.Text, "What to call it, for example `Team size`.")
+    val value = required("value", FieldKind.StyledText, "The text of the field.")
 }

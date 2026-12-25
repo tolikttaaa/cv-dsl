@@ -3,8 +3,8 @@ package cv.model
 /**
  * A titled section of the CV.
  *
- * There is one implementation per section layout; the renderers dispatch on the
- * concrete type to produce the matching LaTeX or HTML layout.
+ * There is one implementation for each kind of content. Every output format gets it
+ * as objects with named fields, see [cv.contract.CvContract].
  */
 sealed interface Section {
     /** Stable identifier used by generated LaTeX files and web navigation. */
@@ -16,7 +16,7 @@ sealed interface Section {
     /** Section heading on the web page (defaults to [title] when built through the DSL). */
     val webTitle: String
 
-    /** FontAwesome icon command used by `\sectionTitle`, e.g. `"faSuitcase"`. */
+    /** Name of a FontAwesome icon, e.g. `"faSuitcase"`. */
     val icon: String
 
     /** Render targets this section appears in. */
@@ -70,6 +70,8 @@ data class Work(
     val scope: RenderScope = RenderScope.all,
     /** Where this position must land in the PDF. */
     val pageFit: PageFit = PageFit.Anywhere,
+    /** Extra fields that the CV defines itself. */
+    val fields: List<CustomField> = emptyList(),
 )
 
 /** A chronological list of positions — used for both work experience and teaching. */
@@ -92,6 +94,8 @@ data class SkillEntry(
     val scope: RenderScope = RenderScope.all,
     /** Where this skills row must land in the PDF. */
     val pageFit: PageFit = PageFit.Anywhere,
+    /** Extra fields that the CV defines itself. */
+    val fields: List<CustomField> = emptyList(),
 )
 
 /** A two-column keyword table of skill categories. */
@@ -117,6 +121,8 @@ data class Project(
     val scope: RenderScope = RenderScope.all,
     /** Where this project must land in the PDF. */
     val pageFit: PageFit = PageFit.Anywhere,
+    /** Extra fields that the CV defines itself. */
+    val fields: List<CustomField> = emptyList(),
 )
 
 /** A list of personal / side projects. */
@@ -147,6 +153,8 @@ data class EducationEntry(
     val scope: RenderScope = RenderScope.all,
     /** Where this milestone must land in the PDF. */
     val pageFit: PageFit = PageFit.Anywhere,
+    /** Extra fields that the CV defines itself. */
+    val fields: List<CustomField> = emptyList(),
 ) {
     /** The milestone as one text: `<degree>: <institution>, <location>`. */
     val description: RichText
@@ -188,6 +196,8 @@ data class Referee(
     val scope: RenderScope = RenderScope.all,
     /** Where this reference must land in the PDF. */
     val pageFit: PageFit = PageFit.Anywhere,
+    /** Extra fields that the CV defines itself. */
+    val fields: List<CustomField> = emptyList(),
 )
 
 /** A list of professional references with contact details. */

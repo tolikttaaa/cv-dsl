@@ -14,6 +14,10 @@ Changes that can need action when you update cv-dsl. Everything else is in the
 - **Compile your own libraries for cv-dsl again.** This matters only if your CV
   uses a library that was compiled with 0.5.0, for example one with shared
   sections. Without it, the build can fail with a `NoSuchMethodError`.
+- **`work`, `project` and `entry` of an education section have a new parameter.**
+  `fields` is the last one before the text. Calls such as `work(…) { … }` do not
+  change. Only a call that has the text inside the parentheses and passes
+  everything by position no longer compiles. Use `description = { … }` there.
 - **`Referee.email` is now `Referee.contacts`**, a list of contacts such as
   `Social.Email`. `referee(…, email = "…")` still works, and
   `referee(…) { email("…"); phone("…") }` adds more contacts. Only a reference to
@@ -22,7 +26,8 @@ Changes that can need action when you update cv-dsl. Everything else is in the
   only if you use the model directly. `degree`, `institution` and `location` are
   properties of the entry, and `description` is made of them. To replace the
   whole text, use `copy(degree = …, institution = null, location = "")` instead of
-  `copy(description = …)`.
+  `copy(description = …)`. The order of the properties changed too, so use their
+  names instead of `val (years, description, scope) = entry`.
 - **Markdown and the web page leave out empty values.** An empty company, role, date
   or e-mail address no longer leaves a separator or an empty link behind, and empty
   tags and skills are skipped. Line breaks inside a name or a title become spaces.
@@ -62,6 +67,11 @@ Changes that can need action when you update cv-dsl. Everything else is in the
 - **The interface `cv.render.ElementRenderer` is gone.** Nothing accepted your own
   implementations of it. The web page is now made of HTML files, see
   [HTML templates](architecture.md#html-templates).
+- **`Section` has a new implementation, `CustomSection`.** This matters only if you
+  use the model directly. A `when` over all types of sections needs a branch for it.
+- **Section titles stay with their first entry in the PDF.** If the first entry
+  did not fit on the page, its section title used to stay alone at the end of the
+  page. Now both move to the next page, so check the page breaks of your CV.
 
 ## 0.5.0
 

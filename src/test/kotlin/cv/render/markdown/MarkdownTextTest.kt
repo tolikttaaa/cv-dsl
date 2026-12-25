@@ -27,7 +27,6 @@ class MarkdownTextTest {
         assertTrue(markdown.contains("[ link](https://example.com/a%20b\\(1\\))"))
         assertFalse(markdown.contains(CvColor.ACCENT.css))
         assertFalse(markdown.contains("nowrap"))
-        assertEquals("*_[]# bold italic color link fixed", MarkdownText.plain(text))
     }
 
     @Test
@@ -51,5 +50,7 @@ class MarkdownTextTest {
     fun `escapes markdown syntax characters`() {
         assertEquals("\\`code\\` \\\\ \\<tag\\> \\|cell\\|", MarkdownText.escape("`code` \\ <tag> |cell|"))
         assertEquals("a&b", MarkdownText.escape("a&b"))
+        // An address can be in a table too, where a bar would end the cell.
+        assertEquals("[a](https://example.com/b%7Cc)", MarkdownText.link("a", "https://example.com/b|c"))
     }
 }

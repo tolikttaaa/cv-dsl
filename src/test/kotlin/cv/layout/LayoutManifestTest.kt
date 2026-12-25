@@ -27,6 +27,10 @@ class LayoutManifestTest {
         references("References", "faQuoteLeft") {
             referee("Ada", "Role", Organization("Org"), "2020", "ada@example.com")
         }
+        objects("Talks", "faMicrophone", id = "talks", type = "talk", pageFit = PageFit.OnPage(2)) {
+            item { field("title", "First") }
+            item(pageFit = PageFit.SinglePage) { field("title", "Second") }
+        }
     }
 
     @Test
@@ -48,6 +52,9 @@ class LayoutManifestTest {
                 LayoutElement("education/1", "Education › 2018", PageFit.Anywhere),
                 LayoutElement("references", "References", PageFit.Anywhere),
                 LayoutElement("references/1", "References › Ada", PageFit.Anywhere),
+                LayoutElement("talks", "Talks", PageFit.OnPage(2)),
+                LayoutElement("talks/1", "Talks › First", PageFit.Anywhere),
+                LayoutElement("talks/2", "Talks › Second", PageFit.SinglePage),
             ),
             manifest.elements,
         )

@@ -3,6 +3,7 @@ package cv.contract
 import cv.contract.check.ContractSamples
 import cv.dsl.cv
 import cv.dsl.plainText
+import cv.model.CustomSection
 import cv.model.Cv
 import cv.model.EducationEntry
 import cv.model.EducationSection
@@ -10,6 +11,7 @@ import cv.model.Organization
 import cv.model.RenderScope
 import cv.model.RenderTarget
 import cv.model.SkillEntry
+import cv.model.visibleTo
 import cv.testing.namedCv
 import cv.testing.sampleCv
 import kotlin.test.Test
@@ -38,9 +40,11 @@ class CvDocumentTest {
 
     @Test
     fun `sections contain only objects of their type`() {
-        for (section in ContractSamples.complete.toDocument(RenderTarget.WEB).sections) {
-            assertEquals(setOf(section.kind.objectType), section.objects.map { it.type }.toSet())
-            assertEquals(section.kind.typeName, section.fields[SectionType.type])
+        val typeOf = SectionKind.entries.associate { it.typeName to it.objectType.typeName } + ("talk" to "talk")
+        val sections = ContractSamples.complete.toDocument(RenderTarget.WEB).sections
+        assertEquals(typeOf.keys, sections.map { it.type }.toSet())
+        for (section in sections) {
+            assertEquals(setOf(typeOf[section.type]), section.objects.map { it.type.typeName }.toSet())
         }
     }
 
@@ -70,6 +74,29 @@ class CvDocumentTest {
     }
 
     @Test
+    fun `own sections and their entries can be hidden`() {
+        val pdfOnly = RenderScope.only(RenderTarget.PDF)
+        val scoped = namedCv {
+            objects("Talks", "faMicrophone", id = "talks", type = "talk") {
+                item { field("title", "Everywhere") }
+                item(pdfOnly) { field("title", "PDF only") }
+            }
+            objects("Awards", "faAward", id = "awards", type = "award", scope = pdfOnly) {
+                item { field("title", "Award") }
+            }
+        }
+        val pdf = listOf(listOf("Everywhere", "PDF only"), listOf("Award"))
+
+        for ((target, titles) in mapOf(RenderTarget.PDF to pdf, RenderTarget.WEB to listOf(listOf("Everywhere")))) {
+            val sections = scoped.toDocument(target).sections
+            assertEquals(titles, sections.map { section -> section.objects.map { it[ItemType.title] } })
+            // The page rules of the PDF come from the model.
+            val visible = scoped.visibleTo(target).sections.map { it as CustomSection }
+            assertEquals(titles.map { it.size }, visible.map { it.items.size })
+        }
+    }
+
+    @Test
     fun `contacts have a kind, a text and a link`() {
         val contacts = ContractSamples.complete.toDocument(RenderTarget.PDF).contacts
 
@@ -84,7 +111,7 @@ class CvDocumentTest {
 
     @Test
     fun `a structured education entry keeps its parts`() {
-        val section = sampleCv.toDocument(RenderTarget.PDF).sections.single { it.kind == SectionKind.EDUCATION }
+        val section = sampleCv.toDocument(RenderTarget.PDF).sections.single { it.id == "education" }
         val (structured, freeForm) = section.objects
 
         assertEquals(plainText("Private study"), structured[EducationType.degree])
@@ -211,11 +238,12 @@ class CvDocumentTest {
 
     private val allTypes = CvContract.objectTypes.toSet() + DocumentType + ContactType + SectionType
 
-    /** The fields that at least one object of each type has. */
+    /** The fields of the contract that at least one object of each type has. */
     private fun Cv.presentFields(): Map<ObjectType, Set<Field<*>>> {
         val document = toDocument(RenderTarget.PDF)
         val objects = document.contacts.flatten() + document.fields +
             document.sections.flatMap { it.objects + it.fields }
-        return objects.groupBy({ it.type }, { it.presentFields }).mapValues { (_, fields) -> fields.flatten().toSet() }
+        return objects.groupBy({ it.type.base }, { it.presentFields })
+            .mapValues { (type, fields) -> fields.flatten().intersect(type.fields.toSet()) }
     }
 }

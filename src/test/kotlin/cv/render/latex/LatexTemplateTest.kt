@@ -64,9 +64,29 @@ class LatexTemplateTest {
             errors(plain.replace("""\cvdslObjectLayout{education}""", """\cvdslObjectLayout{other}""")),
         )
         assertEquals(
+            listOf("""Template "plain" has no layout for "talk" or "item""""),
+            errors(plain.replace("""\cvdslObjectLayout{item}""", """\cvdslObjectLayout{other}""")),
+        )
+        assertEquals(
             listOf("""Template "plain" has no layout for "summary""""),
             errors(plain.replace("""\cvdslSectionLayout{*}""", """\cvdslSectionLayout{other}""")).take(1),
         )
+    }
+
+    @Test
+    fun `a type that the CV defines looks like an item unless it has its own layout`() {
+        fun pdf(name: String, layouts: String) =
+            ContractSamples.complete.compilePdf(directory.resolve(name), TestTemplate("plain", plain + "\n" + layouts))
+
+        val item = pdf("item", """\cvdslObjectLayout{item}{Item \cvdslField{title}: \cvdslField{details}\par}""")
+        item.assertContains("Item Notes on the Engine & more: Room: Main hallAudience: 300 people")
+
+        val talk = """\cvdslObjectLayout{talk}{\cvdslField{title} in \cvdslField{room} for \cvdslField{audience}}""" +
+            """\cvdslSectionLayout{talk}{My \cvdslSectionField{type}: \cvdslObjects}"""
+        pdf("talk", talk).assertContains("My talk: Notes on the Engine & more in Main hall for 300 people")
+
+        val work = """\cvdslObjectLayout{work}{\cvdslField{role}, team of \cvdslField{teamSize}\par}"""
+        pdf("work", work).assertContains("Mathematician, team of 2")
     }
 
     @Test
@@ -126,6 +146,7 @@ class LatexTemplateTest {
             \cvdslObjectLayout{project}{\cvdslField{name}\cvdslMark\par}
             \cvdslObjectLayout{education}{\cvdslField{degree}\cvdslMark\par}
             \cvdslObjectLayout{referee}{\cvdslField{name}, \cvdslField{contacts}\cvdslMark\par}
+            \cvdslObjectLayout{item}{\cvdslField{title}\cvdslMark\par}
         """.trimIndent()
     }
 }

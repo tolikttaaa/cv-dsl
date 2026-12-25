@@ -53,22 +53,6 @@ internal object HtmlText {
     fun link(url: String, label: String): String =
         """<a href="${escape(url)}" target="_blank" rel="noopener">$label</a>"""
 
-    /** Renders a [RichText] run as plain text, dropping all styling. */
-    fun plain(text: RichText): String =
-        plain(text.inlines).normalizeSpace()
-
-    private fun plain(items: List<Inline>): String =
-        items.joinToString("") { node ->
-            when (node) {
-                is Plain -> node.text
-                is Bold -> plain(node.content)
-                is Italic -> plain(node.content)
-                is Colored -> plain(node.content)
-                is Link -> plain(node.content)
-                is NoWrap -> plain(node.content)
-            }
-        }
-
     /** Escapes text for safe embedding in HTML content and attribute values. */
     fun escape(s: String): String = s
         .replace("&", "&amp;")

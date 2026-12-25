@@ -48,21 +48,31 @@
 \cvdslObjectLayout{contact}{\cvdslIcon{\cvdslField{kind}}\enspace
   \cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{\cvdslField{text}}}{\cvdslField{text}}}
 \cvdslObjectLayout{summary}{\cvdslField{description}\cvdslMark\par}
-\cvdslObjectLayout{skill}{\textbf{\cvdslField{category}}\par\cvdslField{skills}\cvdslMark\par\medskip}
+\cvdslObjectLayout{detail}{\textit{\cvdslField{label}} = \cvdslField{value}}
+\newcommand\sidebardetails{\cvdslIfField{details}{\cvdslFieldItems{details}{}{ / }\par}{}}
+\cvdslObjectLayout{skill}{%
+  \textbf{\cvdslField{category}}\par\cvdslField{skills}\par\sidebardetails\cvdslMark\par\medskip}
 \cvdslObjectLayout{work}{%
   \textbf{\cvdslField{company}}\cvdslMark\hfill\cvdslField{dates}\par
   \textit{\cvdslField{role}\cvdslIfField{location}{ in \cvdslField{location}}{}}\par
-  \cvdslField{description}\par
+  \cvdslField{description}\par\sidebardetails
   \cvdslFieldItems{tags}{\sidebartag}{ \textbar{} }\cvdslMark\par\medskip}
 \cvdslObjectLayout{project}{%
   \textbf{\cvdslField{name}}\cvdslIfField{company}{ for \cvdslField{company}}{}\cvdslMark
   \hfill\cvdslField{dates}\par
-  \cvdslField{description}\par
+  \cvdslField{description}\par\sidebardetails
   \cvdslFieldItems{tags}{\sidebartag}{ \textbar{} }\cvdslMark\par\medskip}
 \cvdslObjectLayout{education}{%
   \textbf{\cvdslField{degree}}\hfill\cvdslField{dates}\par
-  \cvdslField{institution}\cvdslIfField{location}{ (\cvdslField{location})}{}\cvdslMark\par\medskip}
+  \cvdslField{institution}\cvdslIfField{location}{ (\cvdslField{location})}{}\par
+  \sidebardetails\cvdslMark\par\medskip}
 \cvdslObjectLayout{referee}{%
   \textbf{\cvdslField{name}}\cvdslMark\cvdslIfField{role}{, \cvdslField{role}}{}\par
   \cvdslIfField{company}{\cvdslField{company} \cvdslField{dates}\par}{}%
-  \cvdslFieldItems{contacts}{}{\par}\cvdslMark\par\medskip}
+  \sidebardetails\cvdslFieldItems{contacts}{}{\par}\cvdslMark\par\medskip}
+\cvdslObjectLayout{item}{%
+  \textbf{\cvdslField{title}}\cvdslIfField{subtitle}{ by \cvdslField{subtitle}}{}\cvdslMark
+  \hfill\cvdslField{dates}\par
+  \cvdslIfField{url}{\cvdslLink{\cvdslField{url}}{More}\par}{}%
+  \cvdslField{description}\par\sidebardetails
+  \cvdslFieldItems{tags}{\sidebartag}{ \textbar{} }\cvdslMark\par\medskip}

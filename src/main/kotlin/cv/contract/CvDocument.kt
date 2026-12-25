@@ -1,5 +1,7 @@
 package cv.contract
 
+import cv.model.CustomItem
+import cv.model.CustomSection
 import cv.model.Cv
 import cv.model.EducationEntry
 import cv.model.EducationSection
@@ -23,29 +25,41 @@ import cv.model.WorksSection
  * @property fields The [DocumentType] object.
  * @property contacts [ContactType] objects in the rows of the DSL. A template can ignore the rows.
  * @property sections Sections in the order of the DSL. A template can place them elsewhere.
+ * @property types Types of the objects in the sections.
  */
 internal class CvDocument(
     val fields: ContractObject,
     val contacts: List<List<ContractObject>>,
     val sections: List<ContractSection>,
+    val types: CvTypes,
 )
 
 /**
  * One section of a [CvDocument].
  *
  * @property fields The [SectionType] object.
- * @property objects The content, all of type [SectionKind.objectType].
+ * @property objects The content, all of the same type.
  */
-internal class ContractSection(val kind: SectionKind, val fields: ContractObject, val objects: List<ContractObject>)
+internal class ContractSection(val fields: ContractObject, val objects: List<ContractObject>) {
+    /** Unique name in the CV. */
+    val id: String get() = fields[SectionType.id]
+
+    /** A [SectionKind.typeName], or the type of the [objects] if the CV defines it. */
+    val type: String get() = fields[SectionType.type]
+}
 
 /** Turns the elements of this CV that [target] shows into objects of the contract. */
-internal fun Cv.toDocument(target: RenderTarget): CvDocument = CvDocument(
-    fields = documentFields(),
-    contacts = social
-        .mapIndexed { index, row -> row.toContacts(target, "Header, row ${index + 1}") }
-        .filter { it.isNotEmpty() },
-    sections = sections.filter { it.scope.includes(target) }.map { it.toContractSection(target) },
-)
+internal fun Cv.toDocument(target: RenderTarget): CvDocument {
+    val types = CvTypes.of(this)
+    return CvDocument(
+        fields = documentFields(),
+        contacts = social
+            .mapIndexed { index, row -> row.toContacts(target, "Header, row ${index + 1}") }
+            .filter { it.isNotEmpty() },
+        sections = sections.filter { it.scope.includes(target) }.map { it.toContractSection(types, target) },
+        types = types,
+    )
+}
 
 /** Fails if an element that is shown anywhere lacks a required field. */
 internal fun Cv.requireContract() {
@@ -86,35 +100,46 @@ private fun contact(place: String, kind: String, value: String, textPrefix: Stri
         it[ContactType.url] = urlPrefix?.plus(value)
     }
 
-private fun Section.toContractSection(target: RenderTarget): ContractSection {
-    val entry = "$place, entry"
-    val (kind, objects) = when (this) {
-        is SummarySection -> SectionKind.SUMMARY to summaryObjects()
-        is WorksSection -> SectionKind.WORKS to works.convertVisible(target, entry, Work::scope, Work::toObject)
-        is SkillsSection ->
-            SectionKind.SKILLS to entries.convertVisible(target, entry, SkillEntry::scope, SkillEntry::toObject)
-        is ProjectsSection ->
-            SectionKind.PROJECTS to projects.convertVisible(target, entry, Project::scope, Project::toObject)
-        is EducationSection ->
-            SectionKind.EDUCATION to
-                entries.convertVisible(target, entry, EducationEntry::scope, EducationEntry::toObject)
-        is ReferencesSection ->
-            SectionKind.REFERENCES to referees.convertVisible(target, entry, Referee::scope) { toObject(it, target) }
+/** The value of [SectionType.type]. */
+private val Section.typeName: String
+    get() = when (this) {
+        is SummarySection -> SectionKind.SUMMARY.typeName
+        is WorksSection -> SectionKind.WORKS.typeName
+        is SkillsSection -> SectionKind.SKILLS.typeName
+        is ProjectsSection -> SectionKind.PROJECTS.typeName
+        is EducationSection -> SectionKind.EDUCATION.typeName
+        is ReferencesSection -> SectionKind.REFERENCES.typeName
+        is CustomSection -> type
     }
+
+private fun Section.toObjects(types: CvTypes, target: RenderTarget): List<ContractObject> {
+    val entry = "$place, entry"
+    return when (this) {
+        is SummarySection -> summaryObjects()
+        is WorksSection -> works.convertVisible(target, entry, Work::scope) { toObject(it, types) }
+        is SkillsSection -> entries.convertVisible(target, entry, SkillEntry::scope) { toObject(it, types) }
+        is ProjectsSection -> projects.convertVisible(target, entry, Project::scope) { toObject(it, types) }
+        is EducationSection -> entries.convertVisible(target, entry, EducationEntry::scope) { toObject(it, types) }
+        is ReferencesSection -> referees.convertVisible(target, entry, Referee::scope) { toObject(it, types, target) }
+        is CustomSection -> items.convertVisible(target, entry, CustomItem::scope) { toObject(it, types.own(type)) }
+    }
+}
+
+private fun Section.toContractSection(types: CvTypes, target: RenderTarget): ContractSection {
     val shownTitle = if (target == RenderTarget.PDF) title else webTitle
     // The DSL has two properties for the title. The message has to name the one that is empty.
     val titlePlace = if (shownTitle.isBlank() && title.isNotBlank()) "$place, webTitle" else place
     val fields = ContractObject.of(SectionType, titlePlace) {
         it[SectionType.id] = id
-        it[SectionType.type] = kind.typeName
+        it[SectionType.type] = typeName
         it[SectionType.title] = shownTitle
         it[SectionType.icon] = icon
     }
-    return ContractSection(kind, fields, objects)
+    return ContractSection(fields, toObjects(types, target))
 }
 
 /** How error messages name this section. */
-private val Section.place: String get() = "Section \"$id\""
+internal val Section.place: String get() = "Section \"$id\""
 
 /**
  * Converts the elements that [target] shows. Each one gets its place for error

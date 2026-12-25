@@ -2,6 +2,8 @@ package cv.render.web
 
 import cv.contract.ContactType
 import cv.contract.ContractObject
+import cv.contract.DetailType
+import cv.contract.ObjectType
 import cv.contract.ValueFormat
 import cv.model.CodeHost
 import cv.model.Description
@@ -11,9 +13,9 @@ import cv.model.RichText
 /**
  * Writes the values of the contract as HTML.
  *
- * @param contact Writes one contact.
+ * @param part Writes one contact or detail.
  */
-internal class HtmlValues(private val contact: (ContractObject) -> String = ::contactLink) : ValueFormat {
+internal class HtmlValues(private val part: (ContractObject) -> String = ::plainPart) : ValueFormat {
     override fun text(value: String): String = HtmlText.escape(value)
 
     override fun styledText(value: RichText): String = HtmlText.html(value)
@@ -28,7 +30,8 @@ internal class HtmlValues(private val contact: (ContractObject) -> String = ::co
 
     override fun textList(value: List<String>): String = value.joinToString(", ", transform = ::text)
 
-    override fun contacts(value: List<ContractObject>): String = value.joinToString("\n", transform = contact)
+    override fun objects(type: ObjectType, value: List<ContractObject>): String =
+        value.joinToString("\n", transform = part)
 
     override fun url(value: String): String = HtmlText.escape(value)
 
@@ -53,8 +56,16 @@ internal class HtmlValues(private val contact: (ContractObject) -> String = ::co
 
 private const val DEFAULT_ICON = "circle"
 
+/** A contact or a detail without a layout. */
+internal fun plainPart(part: ContractObject): String =
+    if (part.type == DetailType) {
+        "${HtmlText.escape(part[DetailType.label])}: ${HtmlText.html(part[DetailType.value])}"
+    } else {
+        contactLink(part)
+    }
+
 /** The text of a contact, linked if it has a URL. */
-internal fun contactLink(contact: ContractObject): String {
+private fun contactLink(contact: ContractObject): String {
     val text = HtmlText.escape(contact[ContactType.text])
     val url = contact[ContactType.url] ?: return text
     // Other links, such as mailto:, open an application and would leave an empty tab behind.
@@ -70,6 +81,11 @@ private fun webIcon(name: String): String = when (name) {
     "faGraduationCap" -> "graduation-cap"
     "faUserGraduate" -> "book-open"
     "faQuoteLeft" -> "quote-left"
+    "faCertificate" -> "certificate"
+    "faAward" -> "award"
+    "faMicrophone" -> "microphone"
+    "faBook" -> "book"
+    "faHandsHelping" -> "handshake-angle"
     else -> DEFAULT_ICON
 }
 

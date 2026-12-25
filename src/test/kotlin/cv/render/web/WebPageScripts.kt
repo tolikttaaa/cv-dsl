@@ -57,7 +57,7 @@ internal val badOutlines = """
 
 /** Texts that are not completely inside of their card. */
 internal val overflowingText = """
-    const cards = '.work-card, .project-card, .ref-card, .skills-table, .edu-entries, .summary-box, ' +
+    const cards = '.work-card, .project-card, .item-card, .ref-card, .skills-table, .edu-entries, .summary-box, ' +
       '.contact-item, .contact-list, .tag, .portfolio-section';
     const texts = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
     const result = [];

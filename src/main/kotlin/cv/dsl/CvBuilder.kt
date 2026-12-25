@@ -1,6 +1,7 @@
 package cv.dsl
 
 import cv.contract.requireContract
+import cv.model.CustomSection
 import cv.model.Cv
 import cv.model.EducationSection
 import cv.model.PageFit
@@ -21,11 +22,11 @@ import cv.model.WorksSection
  * Header fields are set as properties; the contact block via [social]; the
  * PDF print settings via [pdf]; sections are appended in call order by the
  * section methods ([summary], [experience], [skills], [projects],
- * [education], [references]).
+ * [education], [references], and [objects] for sections that you define yourself).
  *
  * Every section method takes:
  *  - `title` — the heading in the PDF,
- *  - `icon` — the FontAwesome command for `\sectionTitle` (e.g. `"faSuitcase"`),
+ *  - `icon` — the name of a FontAwesome icon (e.g. `"faSuitcase"`),
  *  - `id` — the stable LaTeX file / web navigation identifier (defaulted where unambiguous),
  *  - `webTitle` — the heading on the web page, when it differs from `title`,
  *  - `scope` — the render targets the section appears in,
@@ -229,6 +230,48 @@ class CvBuilder {
             webTitle = webTitle,
             icon = icon,
             referees = ReferencesBuilder().apply(block).referees.toList(),
+            scope = scope,
+            pageFit = pageFit,
+        )
+    }
+
+    /**
+     * Adds a section with a type of entries that you define yourself, for example
+     * certifications, talks or awards:
+     *
+     * ```kotlin
+     * objects("Talks", "faMicrophone", id = "talks", type = "talk") {
+     *     item {
+     *         field("title", "Notes on the Engine")
+     *         field("dates", "1843")
+     *         field("venue", "Royal Society")
+     *     }
+     * }
+     * ```
+     *
+     * @param type Name of one entry. It starts with a lowercase letter and contains
+     *   only letters and digits. A template can have a layout for it; otherwise its
+     *   entries get the general layout. Several sections can have the same type.
+     * @param scope Render targets the section appears in.
+     * @param pageFit Where the whole section must land in the PDF.
+     */
+    fun objects(
+        title: String,
+        icon: String,
+        id: String,
+        type: String,
+        webTitle: String = title,
+        scope: RenderScope = RenderScope.all,
+        pageFit: PageFit = PageFit.Anywhere,
+        block: ObjectsBuilder.() -> Unit,
+    ) {
+        sections += CustomSection(
+            id = id,
+            title = title,
+            webTitle = webTitle,
+            icon = icon,
+            type = type,
+            items = ObjectsBuilder().apply(block).items.toList(),
             scope = scope,
             pageFit = pageFit,
         )

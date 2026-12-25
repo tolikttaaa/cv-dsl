@@ -1,5 +1,6 @@
 package cv.dsl
 
+import cv.model.CustomField
 import cv.model.EducationEntry
 import cv.model.Organization
 import cv.model.PageFit
@@ -27,6 +28,7 @@ class WorksBuilder {
      * @param tags Technology keywords shown as chips under the description. May be omitted.
      * @param scope Render targets the element appears in.
      * @param pageFit Where the position must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      * @param description Body text: paragraphs and bullet lists.
      */
     fun work(
@@ -37,6 +39,7 @@ class WorksBuilder {
         tags: List<String> = emptyList(),
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
         description: DescriptionBuilder.() -> Unit,
     ) {
         works += Work(
@@ -48,6 +51,7 @@ class WorksBuilder {
             tags = tags,
             scope = scope,
             pageFit = pageFit,
+            fields = fields,
         )
     }
 }
@@ -64,14 +68,16 @@ class SkillsBuilder {
      *
      * @param scope Render targets the element appears in.
      * @param pageFit Where the row must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      */
     fun entry(
         category: String,
         skills: List<String>,
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
     ) {
-        entries += SkillEntry(category, skills, scope, pageFit)
+        entries += SkillEntry(category, skills, scope, pageFit, fields)
     }
 }
 
@@ -92,6 +98,7 @@ class ProjectsBuilder {
      * @param tags Technology keywords shown as chips under the description. May be omitted.
      * @param scope Render targets the element appears in.
      * @param pageFit Where the project must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      * @param description Body text: paragraphs and bullet lists.
      */
     fun project(
@@ -101,6 +108,7 @@ class ProjectsBuilder {
         tags: List<String> = emptyList(),
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
         description: DescriptionBuilder.() -> Unit,
     ) {
         projects += Project(
@@ -111,6 +119,7 @@ class ProjectsBuilder {
             tags = tags,
             scope = scope,
             pageFit = pageFit,
+            fields = fields,
         )
     }
 }
@@ -127,14 +136,16 @@ class EducationBuilder {
      *
      * @param scope Render targets the element appears in.
      * @param pageFit Where the milestone must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      */
     fun entry(
         years: String,
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
         description: TextBuilder.() -> Unit,
     ) {
-        entries += EducationEntry(years, richText(description), scope = scope, pageFit = pageFit)
+        entries += EducationEntry(years, richText(description), scope = scope, pageFit = pageFit, fields = fields)
     }
 
     /**
@@ -148,6 +159,7 @@ class EducationBuilder {
      * @param location City / country of the institution. May be empty.
      * @param scope Render targets the element appears in.
      * @param pageFit Where the milestone must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      */
     fun entry(
         years: String,
@@ -156,8 +168,9 @@ class EducationBuilder {
         location: String,
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
     ) {
-        entries += EducationEntry(years, plainText(degree), institution, location, scope, pageFit)
+        entries += EducationEntry(years, plainText(degree), institution, location, scope, pageFit, fields)
     }
 }
 
@@ -183,6 +196,7 @@ class ReferencesBuilder {
      *
      * @param scope Render targets the element appears in.
      * @param pageFit Where the reference must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      * @param contacts How to reach the person.
      */
     fun referee(
@@ -192,10 +206,11 @@ class ReferencesBuilder {
         period: String,
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
         contacts: RefereeContactsBuilder.() -> Unit,
     ) {
         val entries = RefereeContactsBuilder().apply(contacts).entries.toList()
-        referees += Referee(name, role, company, period, entries, scope, pageFit)
+        referees += Referee(name, role, company, period, entries, scope, pageFit, fields)
     }
 
     /**
@@ -204,6 +219,7 @@ class ReferencesBuilder {
      *
      * @param scope Render targets the element appears in.
      * @param pageFit Where the reference must land in the PDF.
+     * @param fields Extra fields that your CV defines, see [fieldsOf].
      */
     fun referee(
         name: String,
@@ -213,8 +229,9 @@ class ReferencesBuilder {
         email: String,
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
+        fields: List<CustomField> = emptyList(),
     ) {
-        referee(name, role, company, period, scope, pageFit) {
+        referee(name, role, company, period, scope, pageFit, fields) {
             if (email.isNotBlank()) email(email)
         }
     }

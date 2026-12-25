@@ -1,14 +1,19 @@
 package cv.render.latex
 
 import cv.contract.check.ContractSamples
+import cv.dsl.CvBuilder
+import cv.dsl.DescriptionBuilder
 import cv.dsl.cv
+import cv.dsl.fieldsOf
 import cv.model.CodeHost
 import cv.model.CvColor
 import cv.model.Organization
 import cv.testing.compilePdf
+import cv.testing.namedCv
 import cv.testing.sampleCv
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +107,66 @@ class CompiledCvTest {
     }
 
     @Test
+    fun `lines with added fields and own types do not run into each other`() {
+        val pdf = namedCv {
+            experience("Jobs", "faUser", id = "jobs") {
+                work("First job", company, "", "2020", listOf("Chip"), fields = fieldsOf("a" to "1")) {
+                    bullets { item("Bullet") }
+                }
+                work("Second job", company, "", "2020", fields = fieldsOf("b" to "2")) {}
+            }
+            objects("Talks", "faUser", id = "talks", type = "talk") {
+                item { field("title", "First talk"); field("c", "3") }
+                item { field("title", "Second talk") }
+                item { field("title", "Third talk") }
+            }
+            education("Education", "faUser") {
+                entry("2020", fields = fieldsOf("d" to "4")) { +"First degree" }
+                entry("2021") { +"Second degree" }
+            }
+        }.compilePdf(directory)
+
+        val lines = listOf(
+            "Bullet", "A: 1", "Chip", "Second job", "B: 2", "First talk", "C: 3", "Second talk", "Third talk",
+            "First degree", "D: 4", "Second degree",
+        )
+        for ((upper, lower) in lines.zipWithNext()) {
+            val distance = pdf.distance(upper, lower)
+            assertTrue(distance > MINIMUM_LINE, "$distance pt between '$upper' and '$lower'")
+        }
+        // Entries of one line make a list, larger ones are set apart.
+        val afterBody = pdf.distance("C: 3", "Second talk")
+        val afterHeading = pdf.distance("Second talk", "Third talk")
+        assertTrue(afterBody > 1.25 * afterHeading, "$afterBody pt after a body, $afterHeading pt after a heading")
+    }
+
+    @Test
+    fun `a section title is never separated from its first entry`() {
+        namedCv {
+            // The fillers have different heights, so the sections meet the end of a page in many ways.
+            repeat(12) { round ->
+                for ((type, section) in tallSections) {
+                    skills("Filler", "faCode", id = "filler-$round-$type") {
+                        repeat(round + 1) { entry("Row", listOf("text")) }
+                    }
+                    section("$type-$round")
+                }
+            }
+        }.compilePdf(directory)
+
+        val pages = directory.resolve("cv.pagemarks").readLines().filter { it.startsWith("mark ") }
+            .map { it.split(" ") }.groupBy({ it[1] }, { it[2].toInt() })
+        val titles = pages.filterKeys { "/" !in it }
+        assertEquals(2 * 12 * tallSections.size, titles.size)
+        val separated = titles.filter { (id, page) -> page.single() != pages.getValue("$id/1").first() }
+        assertEquals(emptyMap(), separated)
+        for (type in tallSections.keys) {
+            val moved = (0 until 12).count { titles["$type-$it"] != titles["filler-$it-$type"] }
+            assertTrue(moved > 0, "No $type section starts a new page, so the test checks nothing")
+        }
+    }
+
+    @Test
     fun `every code host and text color compiles`() {
         val pdf = cv {
             firstName = "Ada"
@@ -124,5 +189,38 @@ class CompiledCvTest {
 
         CvColor.entries.forEach { pdf.assertContains("Text in ${it.name}.") }
         CodeHost.entries.forEach { pdf.assertContains("on-${it.name} | ${it.displayName}") }
+    }
+
+    private companion object {
+        /** The lines of a paragraph are 12 pt apart. */
+        const val MINIMUM_LINE = 11.5f
+
+        private val company = Organization("Acme")
+        private val lines: DescriptionBuilder.() -> Unit = { bullets { repeat(6) { item("Line") } } }
+
+        /** A section of every type with one entry that takes several lines. */
+        val tallSections = mapOf<String, CvBuilder.(String) -> Unit>(
+            "summary" to { id -> summary("Title", "faUser", id = id, block = lines) },
+            "works" to { id ->
+                experience("Title", "faUser", id = id) { work("Role", company, "", "2020", description = lines) }
+            },
+            "skills" to { id -> skills("Title", "faUser", id = id) { entry("Row", List(80) { "skill $it" }) } },
+            "projects" to { id ->
+                projects("Title", "faUser", id = id) { project("Name", company, "2020", description = lines) }
+            },
+            "education" to { id ->
+                education("Title", "faUser", id = id) { entry("2020") { +"Several words. ".repeat(40) } }
+            },
+            "references" to { id ->
+                references("Title", "faUser", id = id) {
+                    referee("Name", "Role", company, "2020") { repeat(4) { phone("1") } }
+                }
+            },
+            "own" to { id ->
+                objects("Title", "faUser", id = id, type = "talk") {
+                    item { field("title", "Name"); description(lines) }
+                }
+            },
+        )
     }
 }

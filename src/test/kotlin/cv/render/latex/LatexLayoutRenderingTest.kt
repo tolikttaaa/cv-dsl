@@ -76,6 +76,21 @@ class LatexLayoutRenderingTest {
     }
 
     @Test
+    fun `the sources name only the types that the PDF shows`() {
+        val latex = render(
+            namedCv {
+                val types = listOf("talk" to RenderScope.all, "jobSearch" to RenderScope.only(RenderTarget.WEB))
+                for ((type, scope) in types) {
+                    objects("Title", "faCode", id = type, type = type, scope = scope) { item { field("title", "A") } }
+                }
+            },
+        )
+        val document = latex.resolve("cv.tex").readText()
+        assertTrue("\\cvdslOwnTypes{talk}\n" in document, document)
+        assertFalse("jobSearch" in document, document)
+    }
+
+    @Test
     fun `rejects page rules beyond the page limit before writing sources`() {
         val impossible = namedCv {
             pdf { maxPages = 1 }

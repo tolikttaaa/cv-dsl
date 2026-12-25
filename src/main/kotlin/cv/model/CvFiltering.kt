@@ -16,6 +16,7 @@ internal fun Cv.visibleTo(target: RenderTarget): Cv = copy(
                         .filter { it.scope.includes(target) }
                         .map { it.copy(contacts = it.contacts.visibleTo(target)) },
                 )
+                is CustomSection -> section.copy(items = section.items.filter { it.scope.includes(target) })
             }
         },
     social = social

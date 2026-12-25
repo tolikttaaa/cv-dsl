@@ -197,6 +197,58 @@ project(
 }
 ```
 
+## Your own sections and fields
+
+`objects` adds a section with your own type of entries, for example
+certifications, talks, awards or publications:
+
+```kotlin
+objects("Talks", "faMicrophone", id = "talks", type = "talk") {
+    item {
+        field("title", "Notes on the Engine")
+        field("subtitle") { link("https://example.com", "Royal Society") }
+        field("dates", "June 1843")
+        field("url", "https://example.com/notes")
+        field("audience", "300 people")
+        description { paragraph("How a machine could write music.") }
+        tags("Music", "Punched cards")
+    }
+}
+```
+
+- Every entry needs a `title`. `subtitle`, `dates`, `description` and `tags` are
+  optional and have their usual place. The title links to the `url`.
+- You can add any other field. The PDF, the web page and Markdown show it with a
+  label that is made of its name: `teamSize` becomes "Team size". To choose
+  another one, use `field("audience", "300", label = "Listeners")`.
+- `title`, `dates` and `url` are plain text. All other fields can have styles and
+  links, as shown for the `subtitle`.
+- `scope` and `pageFit` work as for other sections: `item(scope = …, pageFit = …)`.
+
+Positions, skills, projects, education entries and references accept extra
+fields too:
+
+```kotlin
+import cv.dsl.fieldsOf
+
+work(
+    role = "Mathematician",
+    company = Organization("Analytical Engines"),
+    location = "London",
+    dates = "1842 – 1843",
+    fields = fieldsOf("teamSize" to "8"), // shown as "Team size: 8"
+) {
+    paragraph("…")
+}
+```
+
+`fieldsOf { … }` supports styles and labels: `fieldsOf { field("product") { bold("Engine") } }`.
+
+The name of a field or a type starts with a lowercase letter and contains only
+letters and digits. The build fails if the entry already has a field with this
+name, or if cv-dsl already has such a type. Templates get your fields and types
+[by name](docs/contract.md#what-a-cv-adds).
+
 ## Rich text
 
 Descriptions support paragraphs, bullets and composable inline styles. Plain

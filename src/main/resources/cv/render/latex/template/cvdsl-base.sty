@@ -33,7 +33,9 @@
 %% Layouts
 %% \cvdslDocumentLayout{code}           The whole document.
 %% \cvdslSectionLayout{type}{code}      A section of this type, * for all others.
-%% \cvdslObjectLayout{type}{code}       One object of this type. Also for `contact'.
+%% \cvdslObjectLayout{type}{code}       One object of this type. Also for `contact'. The
+%%                                      layout of `item' is for all types that a CV
+%%                                      defines itself, unless there is one for the type.
 %%
 %% Inside the document layout
 %% \cvdslDocumentField{name}            A field of the document.
@@ -59,9 +61,10 @@
 %% \cvdslIfField{name}{yes}{no}
 %% \cvdslFieldItems{name}{\command}{separator}
 %%                                      A list field: \command{item} for each item. The
-%%                                      command can be empty. An item of `contacts' is
-%%                                      the layout of the contact. \cvdslField separates
-%%                                      texts by commas and contacts not at all.
+%%                                      command can be empty. An item of `contacts' or
+%%                                      `details' is the layout of the contact or detail.
+%%                                      \cvdslField separates texts by commas and the
+%%                                      others not at all.
 %% \cvdslGetField{name}{\macro}         Stores a field in \macro.
 %% \cvdslMark                           Records the page for pageFit and maxPages. Put it
 %%                                      at the start and at the end of an object that can
@@ -109,6 +112,7 @@
 \prop_new:N \g__cvdsl_section_prop
 \prop_new:N \g__cvdsl_object_prop
 \prop_new:N \g__cvdsl_contact_prop
+\prop_new:N \g__cvdsl_detail_prop
 \tl_new:N   \g__cvdsl_contacts_tl
 \tl_new:N   \g__cvdsl_objects_tl
 \seq_new:N  \g__cvdsl_sections_seq
@@ -118,14 +122,14 @@
 
 % Page-mark key of the current element.
 \tl_new:N   \g__cvdsl_key_tl
-% The object that \cvdslField reads: a contact can be a part of another object.
+% The object that \cvdslField reads: a contact or a detail is a part of another one.
 \tl_new:N   \g__cvdsl_current_tl
 \tl_gset:Nn \g__cvdsl_current_tl { object }
 % How the items of a list are written.
 \tl_new:N   \g__cvdsl_item_command_tl
 \tl_new:N   \g__cvdsl_item_separator_tl
 \tl_gset:Nn \g__cvdsl_item_separator_tl { ,~ }
-\tl_new:N   \g__cvdsl_contact_separator_tl
+\tl_new:N   \g__cvdsl_part_separator_tl
 
 \cs_new_protected:Npn \__cvdsl_error:nn #1#2 { \PackageError { cvdsl-base } {#1} {#2} }
 
@@ -172,6 +176,20 @@
 \NewDocumentCommand \cvdslSections { m }
   { \exp_args:NNe \seq_gset_from_clist:Nn \g__cvdsl_sections_seq { \tl_to_str:n {#1} } }
 
+% \cvdslOwnTypes{names} — the object types that this CV defines. They look like
+% an `item', unless the template has a layout for them.
+\NewDocumentCommand \cvdslOwnTypes { m }
+  {
+    \clist_map_inline:nn {#1}
+      { \cs_if_exist:cF { __cvdsl_object_ ##1 : } { \cvdslObjectLayout {##1} { \__cvdsl_item_layout:n {##1} } } }
+  }
+
+\cs_new_protected:Npn \__cvdsl_item_layout:n #1
+  {
+    \cs_if_exist:cF { __cvdsl_object_item: } { \__cvdsl_missing_layout:nnn { object } { item } { #1"~or~"item } }
+    \use:c { __cvdsl_object_item: }
+  }
+
 % \cvdslSection{id}{fields}{objects}
 \NewDocumentCommand \cvdslSection { m +m +m }
   {
@@ -207,11 +225,13 @@
     \use:c { __cvdsl_object_ #1 : }
   }
 
-% Reports a type once and continues with an empty layout.
-\cs_new_protected:Npn \__cvdsl_missing_layout:nn #1#2
+% {object or section}{type}{name in the message} — reports a type once and
+% continues with an empty layout.
+\cs_new_protected:Npn \__cvdsl_missing_layout:nn #1#2 { \__cvdsl_missing_layout:nnn {#1} {#2} {#2} }
+\cs_new_protected:Npn \__cvdsl_missing_layout:nnn #1#2#3
   {
     \cs_gset_protected:cpn { __cvdsl_ #1 _ #2 : } { }
-    \__cvdsl_error:nn { Template~"\g__cvdsl_template_tl"~has~no~layout~for~"#2" }
+    \__cvdsl_error:nn { Template~"\g__cvdsl_template_tl"~has~no~layout~for~"#3" }
       {
         Add~\str_if_eq:nnTF {#1} { object }
           { \token_to_str:N \cvdslObjectLayout } { \token_to_str:N \cvdslSectionLayout }
@@ -239,15 +259,21 @@
 
 \cs_new_protected:Npn \__cvdsl_item:n #1 { \tl_use:N \g__cvdsl_item_command_tl {#1} }
 
-% \cvdslContactList{{fields}{fields}} — contacts that belong to an object.
+% \cvdslContactList{{fields}{fields}}, \cvdslDetailList{{fields}{fields}} — the
+% contacts and the details that belong to an object.
 \NewDocumentCommand \cvdslContactList { +m }
-  { \__cvdsl_map:nVN {#1} \g__cvdsl_contact_separator_tl \__cvdsl_contact:n }
+  { \__cvdsl_map:nVN {#1} \g__cvdsl_part_separator_tl \__cvdsl_contact:n }
+\NewDocumentCommand \cvdslDetailList { +m }
+  { \__cvdsl_map:nVN {#1} \g__cvdsl_part_separator_tl \__cvdsl_detail:n }
 
-\cs_new_protected:Npn \__cvdsl_contact:n #1
+\cs_new_protected:Npn \__cvdsl_contact:n #1 { \__cvdsl_part:nn { contact } {#1} }
+\cs_new_protected:Npn \__cvdsl_detail:n #1 { \__cvdsl_part:nn { detail } {#1} }
+
+\cs_new_protected:Npn \__cvdsl_part:nn #1#2
   {
-    \prop_gset_from_keyval:Nn \g__cvdsl_contact_prop {#1}
-    \tl_gset:Nn \g__cvdsl_current_tl { contact }
-    \__cvdsl_item:n { \__cvdsl_object_layout:n { contact } }
+    \prop_gset_from_keyval:cn { g__cvdsl_ #1 _prop } {#2}
+    \tl_gset:Nn \g__cvdsl_current_tl {#1}
+    \__cvdsl_item:n { \__cvdsl_object_layout:n {#1} }
     \tl_gset:Nn \g__cvdsl_current_tl { object }
   }
 
@@ -255,18 +281,18 @@
   {
     \tl_gset:Nn \g__cvdsl_item_command_tl {#2}
     \tl_gset:Nn \g__cvdsl_item_separator_tl {#3}
-    \tl_gset:Nn \g__cvdsl_contact_separator_tl {#3}
+    \tl_gset:Nn \g__cvdsl_part_separator_tl {#3}
     \cvdslField {#1}
     \tl_gclear:N \g__cvdsl_item_command_tl
     \tl_gset:Nn \g__cvdsl_item_separator_tl { ,~ }
-    \tl_gclear:N \g__cvdsl_contact_separator_tl
+    \tl_gclear:N \g__cvdsl_part_separator_tl
   }
 
 \NewDocumentCommand \cvdslUseContacts { +m +m }
   {
-    \tl_gset:Nn \g__cvdsl_contact_separator_tl {#1}
+    \tl_gset:Nn \g__cvdsl_part_separator_tl {#1}
     \__cvdsl_map:VnN \g__cvdsl_contacts_tl {#2} \cvdslContactList
-    \tl_gclear:N \g__cvdsl_contact_separator_tl
+    \tl_gclear:N \g__cvdsl_part_separator_tl
   }
 
 %% ─── Values ─────────────────────────────────────────────────────────────────
@@ -442,6 +468,9 @@
 \NewDocumentCommand \cvdslSetIcon { m m } { \cs_gset_protected:cpn { __cvdsl_icon_ #1 : } {#2} }
 
 \ExplSyntaxOff
+
+% A detail needs no layout in the template.
+\cvdslObjectLayout{detail}{\cvdslField{label}: \cvdslField{value}}
 
 \cvdslSetIcon{phone}{\faMobile}
 \cvdslSetIcon{telegram}{\faPaperPlane}

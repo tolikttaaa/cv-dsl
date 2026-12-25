@@ -45,6 +45,12 @@ fields, for example a `work` with a `role` and a `company`.
 - `docs/contract.md` is generated from the code. `ContractReferenceTest` fails
   when it is outdated.
 
+A CV can add to the contract: extra fields (`fieldsOf`) and its own types of entries
+(`objects`). `CvTypes` collects them from the whole CV and checks their names. An
+object of such a type is an `item` with more fields, and `details` lists all added
+fields with their labels. So a template that has a layout for `item` and shows
+`details` supports every CV, whatever it adds.
+
 Changes to the contract follow these rules: an optional field or a new type keeps
 `CvContract.VERSION`. Removing or renaming one, or making a field required,
 raises it.
@@ -73,11 +79,14 @@ LaTeX and HTML templates work the same way:
 | Place a section | `\cvdslUseSection{skills}` | `{{section:skills}}` |
 | All other sections | `\cvdslUseRemainingSections` | `{{sections:remaining}}` |
 | Leave out a section | `\cvdslOmitSection{skills}` | `{{omit:skills}}` |
+| Your own type `talk` with the field `venue` | `\cvdslObjectLayout{talk}{… \cvdslField{venue}}` | `objects/talk.html` with `{{venue}}` |
+| Layout of all your types without their own one | `\cvdslObjectLayout{item}{…}` | `objects/item.html` |
+| All fields that the CV adds | `\cvdslFieldItems{details}{}{, }` | `{{#details}}{{label}}: {{value}}{{/details}}` |
 
 Element visibility is data, not renderer behavior: every section, entry and
 contact carries a `RenderScope` (allow-list plus deny-list of `RenderTarget`s,
-defaulting to "everywhere"). `Cv.visibleTo(target)` prunes the model once
-before rendering, so layouts never need to consult scopes.
+defaulting to "everywhere"). `Cv.toDocument(target)` contains only what the target
+shows, so layouts never need to consult scopes.
 
 ## LaTeX templates
 
@@ -122,7 +131,9 @@ A template is a folder with HTML files:
 |---|---|
 | `index.html` | The page |
 | `objects/<type>.html` | One object of this type, for example `objects/work.html` |
+| `objects/item.html` | One object of a type that the CV defines, unless there is a file for the type |
 | `objects/contact.html` | A contact. Optional: without it, a contact is its text with its link |
+| `objects/detail.html` | A field that the CV adds. Optional: without it, it is the label, a colon and the value |
 | `sections/<type>.html` | A section of this type, for example `sections/works.html`. Optional |
 | `sections/default.html` | All other sections. Optional: without it, a section has its `id`, its title and its objects |
 
@@ -170,10 +181,10 @@ plus `{{?…}}`:
 
 A name belongs to the current object: the document in `index.html`, the section in
 `sections/*.html`, and the object in `objects/*.html`. In a `{{#…}}` block for
-contacts or sections, it is the contact or the section. For an object around the
-current one, put its type in front, for example `{{section.title}}` or
-`{{document.lastName}}`. So a new field in the contract never changes the meaning of
-a name in your template.
+contacts, details or sections, it is the contact, the detail or the section. For an
+object around the current one, put its type in front, for example `{{section.title}}`
+or `{{document.lastName}}`. So a new field in the contract never changes the meaning
+of a name in your template.
 
 Besides the fields in [contract.md](contract.md), there are these names:
 
@@ -205,6 +216,7 @@ one:
 
 - An unknown name, a value at a wrong place, a block without an end or an empty file.
   This is checked for all files in the table above, even if the CV does not use them.
+  A field that the CV adds is known if at least one entry sets it, also to an empty text.
   Files with other names are ignored, so check the spelling if a layout has no effect.
 - `{{section:<id>}}` for a section that the CV does not have. This is checked only if
   the page gets to this tag, so it can be inside `{{?section:<id>}}…{{/section:<id>}}`.
@@ -265,6 +277,10 @@ against the compiled PDF in three steps:
 
 Marks sit inside an element's boxes, or right after a section title followed
 by `\nobreak`, so they never add a page breakpoint or move a baseline.
+
+`cvdsl.cls` keeps every section title on the page of its first entry. `longtable`
+would allow and even force a page break between them, so the class changes it.
+`CompiledCvTest` checks this for every type of section.
 
 ## Public compatibility
 

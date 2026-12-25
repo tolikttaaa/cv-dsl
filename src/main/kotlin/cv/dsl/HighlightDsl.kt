@@ -134,7 +134,7 @@ internal fun highlightedText(text: String, block: HighlightsBuilder.() -> Unit):
     return RichText(nodes)
 }
 
-private fun normalize(text: String): String =
+internal fun normalize(text: String): String =
     text.trimIndent().replace(Regex("\\s+"), " ").trim()
 
 /** Splits [text] around the matches of [rule], wrapping each match in the rule's styles. */

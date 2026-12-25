@@ -1,5 +1,6 @@
 package cv.render.web
 
+import cv.contract.CvTypes
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -7,8 +8,9 @@ import java.nio.file.StandardCopyOption
 
 /** The template of the web page that is bundled with the library. */
 internal object WebTemplate {
-    /** The layouts of the page. */
-    val layouts = HtmlTemplate("web") { file -> open(file)?.use { it.readBytes().decodeToString() } }
+    /** The layouts of the page for a CV with these [types]. */
+    fun layouts(types: CvTypes = CvTypes.contract) =
+        HtmlTemplate("web", types) { file -> open(file)?.use { it.readBytes().decodeToString() } }
 
     private val assets = listOf("styles.css", "app.js", "pdf-viewer.js", "favicon.png")
 

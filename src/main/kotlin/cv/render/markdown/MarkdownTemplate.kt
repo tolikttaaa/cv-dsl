@@ -26,9 +26,9 @@ internal object MarkdownTemplate {
 
     private fun section(section: ContractSection): String {
         val objects = section.objects.map(MarkdownLayouts.objects::render)
-        val content = when (section.kind) {
-            SectionKind.SKILLS -> (listOf("| Category | Skills |", "| --- | --- |") + objects).joinLines()
-            SectionKind.EDUCATION -> objects.joinLines()
+        val content = when (section.type) {
+            SectionKind.SKILLS.typeName -> (listOf("| Category | Skills |", "| --- | --- |") + objects).joinLines()
+            SectionKind.EDUCATION.typeName -> objects.joinLines()
             else -> objects.joinBlocks()
         }
         return listOf("## ${MarkdownText.escape(section.fields[SectionType.title])}", content).joinBlocks()

@@ -1,6 +1,5 @@
 package cv.render.latex
 
-import cv.contract.SectionType
 import cv.contract.toDocument
 import cv.layout.LayoutManifest
 import cv.model.Cv
@@ -36,7 +35,7 @@ object LatexRenderer : CvRenderer {
         outDir.resolve("cv.tex").writeText(document.renderLatexDocument(cv.latexSettings()))
         outDir.resolve(LayoutManifest.FILE_NAME).writeText(layout.render())
         for (section in document.sections) {
-            sections.resolve("${section.fields[SectionType.id]}.tex").writeText(section.renderLatexSection())
+            sections.resolve("${section.id}.tex").writeText(section.renderLatexSection())
         }
     }
 }

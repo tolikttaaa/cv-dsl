@@ -1,6 +1,8 @@
 package cv.render.latex
 
 import cv.contract.ContractObject
+import cv.contract.DetailType
+import cv.contract.ObjectType
 import cv.contract.ValueFormat
 import cv.model.Bullets
 import cv.model.Description
@@ -37,8 +39,10 @@ internal object LatexValues : ValueFormat {
     override fun textList(value: List<String>): String =
         value.joinToString("", prefix = """\cvdslItems{""", postfix = "}") { "{${text(it)}}" }
 
-    override fun contacts(value: List<ContractObject>): String =
-        value.joinToString("", prefix = """\cvdslContactList{""", postfix = "}") { "{ ${it.inlineLatexFields()} }" }
+    override fun objects(type: ObjectType, value: List<ContractObject>): String {
+        val command = if (type == DetailType) """\cvdslDetailList""" else """\cvdslContactList"""
+        return value.joinToString("", prefix = "$command{", postfix = "}") { "{ ${it.inlineLatexFields()} }" }
+    }
 
     override fun url(value: String): String = LatexText.escapeUrl(value)
 
