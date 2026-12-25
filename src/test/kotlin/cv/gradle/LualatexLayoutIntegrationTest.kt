@@ -1,17 +1,17 @@
 package cv.gradle
 
-import cv.dsl.cv
 import cv.model.Organization
 import cv.model.PageFit
 import cv.render.latex.LatexRenderer
 import cv.testing.Lualatex
 import cv.testing.assertReportRow
-import org.gradle.api.GradleException
-import org.gradle.testfixtures.ProjectBuilder
-import org.junit.jupiter.api.io.TempDir
+import cv.testing.namedCv
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.gradle.api.GradleException
+import org.gradle.testfixtures.ProjectBuilder
+import org.junit.jupiter.api.io.TempDir
 
 /**
  * Compiles a generated document with the real LuaLaTeX and verifies that the
@@ -49,9 +49,7 @@ class LualatexLayoutIntegrationTest {
     }
 
     /** Long enough for Experience to spill onto page 2, which breaks its single-page rule. */
-    private val longCv = cv {
-        firstName = "Ada"
-        lastName = "Lovelace"
+    private val longCv = namedCv {
         tagline = "Pioneer"
         footerText = "Ada Lovelace — CV"
         pdf {

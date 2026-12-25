@@ -3,6 +3,38 @@
 Changes that can need action when you update cv-dsl. Everything else is in the
 [changelog](../CHANGELOG.md).
 
+## 0.6.0
+
+- **Empty required values fail when the CV is built.** A CV needs a first and a
+  last name. A position needs a role, a company and dates. A project and a
+  reference need a name, a skills entry needs a category and at least one skill,
+  and an education entry needs its years and a degree or text. Contacts and
+  section titles must not be empty either. The error message names the section,
+  the entry and the field. [contract.md](contract.md) lists all required fields.
+- **Compile your own libraries for cv-dsl again.** This matters only if your CV
+  uses a library that was compiled with 0.5.0, for example one with shared
+  sections. Without it, the build can fail with a `NoSuchMethodError`.
+- **`Referee.email` is now `Referee.contacts`**, a list of contacts such as
+  `Social.Email`. `referee(…, email = "…")` still works, and
+  `referee(…) { email("…"); phone("…") }` adds more contacts. Only a reference to
+  the function, `::referee`, is ambiguous now: write a lambda instead.
+- **`EducationEntry` stores its parts instead of the finished text.** This matters
+  only if you use the model directly. `degree`, `institution` and `location` are
+  properties of the entry, and `description` is made of them. To replace the
+  whole text, use `copy(degree = …, institution = null, location = "")` instead of
+  `copy(description = …)`.
+- **Markdown leaves out empty values.** An empty company, role, date or e-mail
+  address no longer leaves a separator or an empty link behind, and empty tags
+  and skills are skipped. Line breaks inside a name or a title become spaces.
+- **References look different in the PDF.** They have the same left edge and
+  spacing as the other sections, the company and the dates share one line, and
+  only contacts have icons. The section takes slightly more height than before,
+  so check the page breaks if your CV has references.
+- **`\referee` has a new layout.** This matters only if you write or edit LaTeX by
+  hand. The last argument now takes `\refereecontact` commands instead of an
+  e-mail address, for example
+  `\refereecontact{\mailSymbol}{mailto:a@example.com}{a@example.com}`.
+
 ## 0.5.0
 
 - **Subprojects write to their own build directory.** A subproject that applies

@@ -131,15 +131,35 @@ data class ProjectsSection(
     override val pageFit: PageFit = PageFit.Anywhere,
 ) : Section
 
-/** One education milestone: a year range and its rich-text description. */
+/**
+ * One education milestone.
+ *
+ * @property degree What was obtained. A milestone written as free text has its whole text here.
+ * @property institution School or university, unless it is part of a free text.
+ * @property location City or country of the [institution]. May be empty.
+ */
 data class EducationEntry(
     val years: String,
-    val description: RichText,
+    val degree: RichText,
+    val institution: Organization? = null,
+    val location: String = "",
     /** Render targets this milestone appears in. */
     val scope: RenderScope = RenderScope.all,
     /** Where this milestone must land in the PDF. */
     val pageFit: PageFit = PageFit.Anywhere,
-)
+) {
+    /** The milestone as one text: `<degree>: <institution>, <location>`. */
+    val description: RichText
+        get() {
+            val name = institution?.takeIf { it.name.isNotBlank() }?.let { school ->
+                val bold = Bold(listOf(Plain(school.name)))
+                school.url?.let { Link(it, listOf(bold)) } ?: bold
+            }
+            val place = listOfNotNull(name, location.takeIf(String::isNotBlank)?.let(::Plain))
+                .flatMapIndexed { index, part -> listOf(Plain(if (index == 0) ": " else ", "), part) }
+            return RichText(degree.inlines + place)
+        }
+}
 
 /** A timeline of education milestones. */
 data class EducationSection(
@@ -153,13 +173,17 @@ data class EducationSection(
     override val pageFit: PageFit = PageFit.Anywhere,
 ) : Section
 
-/** A single professional reference. */
+/**
+ * A single professional reference.
+ *
+ * @property contacts How to reach the person. Each contact has its own scope.
+ */
 data class Referee(
     val name: String,
     val role: String,
     val company: Organization,
     val period: String,
-    val email: String,
+    val contacts: List<ContactDetail>,
     /** Render targets this reference appears in. */
     val scope: RenderScope = RenderScope.all,
     /** Where this reference must land in the PDF. */

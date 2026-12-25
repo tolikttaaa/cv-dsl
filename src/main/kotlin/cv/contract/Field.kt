@@ -1,0 +1,134 @@
+package cv.contract
+
+import cv.model.Bold
+import cv.model.Bullets
+import cv.model.Colored
+import cv.model.Description
+import cv.model.Inline
+import cv.model.Italic
+import cv.model.Link
+import cv.model.NoWrap
+import cv.model.Organization
+import cv.model.Paragraph
+import cv.model.Plain
+import cv.model.RichText
+
+/**
+ * What a field holds. The kind decides how cv-dsl writes a value for a
+ * template: a template never escapes or formats values itself.
+ *
+ * @param V Kotlin type of the values.
+ * @property name Name used in the documentation.
+ * @property description What a template receives.
+ */
+sealed class FieldKind<V : Any>(val name: String, val description: String) {
+    /** The form in which templates get [value]. */
+    internal open fun normalize(value: V): V = value
+
+    /** An empty value is the same as no value. */
+    internal abstract fun isEmpty(value: V): Boolean
+
+    /** Plain text. */
+    data object Text : FieldKind<String>("text", "Plain text on one line, escaped for the output format.") {
+        override fun normalize(value: String) = value.replace(whitespace, " ").trim()
+
+        override fun isEmpty(value: String) = value.isBlank()
+    }
+
+    /** One run of styled text. */
+    data object StyledText : FieldKind<RichText>(
+        "rich text",
+        "One run of text with links and styles such as bold.",
+    ) {
+        override fun isEmpty(value: RichText) = value.inlines.all { it.isBlank() }
+    }
+
+    /** Paragraphs and bullet lists. */
+    data object Blocks : FieldKind<Description>("blocks", "Paragraphs and bullet lists of rich text.") {
+        override fun isEmpty(value: Description) = value.blocks.all { block ->
+            when (block) {
+                is Paragraph -> StyledText.isEmpty(block.text)
+                is Bullets -> block.items.all(StyledText::isEmpty)
+            }
+        }
+    }
+
+    /** An organization. */
+    data object OrganizationName : FieldKind<Organization>(
+        "organization",
+        "Name of an organization as rich text: linked if it has a URL, and followed by the code host if it is a " +
+            "repository.",
+    ) {
+        override fun normalize(value: Organization) =
+            value.copy(name = Text.normalize(value.name), url = value.url?.takeUnless(Url::isEmpty))
+
+        override fun isEmpty(value: Organization) = value.name.isBlank()
+    }
+
+    /** Several plain texts. */
+    data object TextList : FieldKind<List<String>>("list", "Several plain texts, in order. None of them is empty.") {
+        override fun normalize(value: List<String>) = value.map(Text::normalize).filterNot(Text::isEmpty)
+
+        override fun isEmpty(value: List<String>) = value.all(Text::isEmpty)
+    }
+
+    /** Several objects of the type [ContactType]. */
+    data object ContactList : FieldKind<List<ContractObject>>("contacts", "Several `contact` objects, in order.") {
+        override fun isEmpty(value: List<ContractObject>) = value.isEmpty()
+    }
+
+    /** Address of a link. */
+    data object Url : FieldKind<String>("URL", "Address of a link, not meant to be shown.") {
+        override fun isEmpty(value: String) = value.isBlank()
+    }
+
+    /** Path of an image. */
+    data object File : FieldKind<String>("file", "Path of a file, relative to the generated document.") {
+        override fun isEmpty(value: String) = value.isBlank()
+    }
+
+    /** Icon name. */
+    data object Icon : FieldKind<String>(
+        "icon",
+        "Font Awesome icon, named like its LaTeX command, for example `faCode`.",
+    ) {
+        override fun isEmpty(value: String) = value.isBlank()
+    }
+}
+
+/**
+ * One named field of an [ObjectType].
+ *
+ * @property name Name in every output format.
+ * @property kind What the field holds.
+ * @property description What the field means.
+ */
+sealed class Field<V : Any>(val name: String, val kind: FieldKind<V>, val description: String) {
+    /** Whether every object has a value for this field. Templates must expect other fields to be missing. */
+    abstract val isRequired: Boolean
+
+    override fun toString(): String = name
+}
+
+/** A field that every object of its type has. */
+class RequiredField<V : Any> internal constructor(name: String, kind: FieldKind<V>, description: String) :
+    Field<V>(name, kind, description) {
+    override val isRequired: Boolean get() = true
+}
+
+/** A field that can be missing. */
+class OptionalField<V : Any> internal constructor(name: String, kind: FieldKind<V>, description: String) :
+    Field<V>(name, kind, description) {
+    override val isRequired: Boolean get() = false
+}
+
+private val whitespace = Regex("\\s+")
+
+private fun Inline.isBlank(): Boolean = when (this) {
+    is Plain -> text.isBlank()
+    is Bold -> content.all { it.isBlank() }
+    is Italic -> content.all { it.isBlank() }
+    is Colored -> content.all { it.isBlank() }
+    is Link -> content.all { it.isBlank() }
+    is NoWrap -> content.all { it.isBlank() }
+}

@@ -64,6 +64,12 @@ class LatexTextTest {
     }
 
     @Test
+    fun `percent-encodes characters that a URL must not contain`() {
+        val url = LatexText.escapeUrl("""mailto:a{b}\ c@example.com""")
+        assertEquals("""mailto:a\%7Bb\%7D\%5C\%20c@example.com""", url)
+    }
+
+    @Test
     fun `renders every social contact command`() {
         val rendered = listOf(
             Social.Phone("+1") to "\\smartphone{+1}",

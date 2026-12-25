@@ -1,13 +1,12 @@
 package cv.render.latex
 
-import cv.dsl.cv
 import cv.layout.LayoutManifest
 import cv.model.Organization
 import cv.model.PageFit
 import cv.model.RenderScope
 import cv.model.RenderTarget
+import cv.testing.namedCv
 import cv.testing.sampleCv
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.readText
 import kotlin.test.Test
@@ -15,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
 
 class LatexLayoutRenderingTest {
     @TempDir
@@ -24,10 +24,10 @@ class LatexLayoutRenderingTest {
     fun `sets the base font size only when configured`() {
         assertFalse(render(sampleCv).resolve("cv.tex").readText().contains("\\cvfontsize"))
 
-        val document = render(cv { pdf { fontSize = 9.5 }; summary("S", "faUser") { paragraph("t") } }, "half")
+        val document = render(namedCv { pdf { fontSize = 9.5 }; summary("S", "faUser") { paragraph("t") } }, "half")
             .resolve("cv.tex").readText()
         assertTrue(document.startsWith("\\documentclass[localFont,alternative]{cvdsl}\n\\cvfontsize{9.5pt}\n"))
-        val whole = render(cv { pdf { fontSize = 9.0 }; summary("S", "faUser") { paragraph("t") } }, "whole")
+        val whole = render(namedCv { pdf { fontSize = 9.0 }; summary("S", "faUser") { paragraph("t") } }, "whole")
         assertTrue(whole.resolve("cv.tex").readText().contains("\\cvfontsize{9pt}\n"))
     }
 
@@ -50,7 +50,7 @@ class LatexLayoutRenderingTest {
 
     @Test
     fun `numbers entries after removing those hidden from the PDF`() {
-        val scoped = cv {
+        val scoped = namedCv {
             pdf { maxPages = 2 }
             experience("Experience", "faSuitcase", id = "experience", pageFit = PageFit.OnPage(1)) {
                 work("Web only", Organization("A"), "City", "2020", listOf("Tag"), RenderScope.only(RenderTarget.WEB)) {
@@ -74,7 +74,7 @@ class LatexLayoutRenderingTest {
 
     @Test
     fun `rejects page rules beyond the page limit before writing sources`() {
-        val impossible = cv {
+        val impossible = namedCv {
             pdf { maxPages = 1 }
             summary("Summary", "faUser", pageFit = PageFit.OnPage(2)) { paragraph("text") }
         }

@@ -1,14 +1,13 @@
 package cv.render
 
-import cv.dsl.cv
 import cv.model.Organization
 import cv.model.RenderScope
 import cv.model.RenderTarget
 import cv.render.latex.LatexRenderer
 import cv.render.markdown.MarkdownRenderer
 import cv.render.web.WebRenderer
+import cv.testing.namedCv
 import cv.testing.sampleCv
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.readText
@@ -17,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
 
 class RendererIntegrationTest {
     @TempDir
@@ -95,11 +95,11 @@ class RendererIntegrationTest {
     @Test
     fun `markdown rendering requires at least one section and validates content`() {
         val empty = assertFailsWith<IllegalArgumentException> {
-            MarkdownRenderer.render(cv {}, output.resolve("md-empty"))
+            MarkdownRenderer.render(namedCv(), output.resolve("md-empty"))
         }
         assertTrue(empty.message.orEmpty().contains("at least one section"))
 
-        val unsafePhoto = cv {
+        val unsafePhoto = namedCv {
             photo("../portrait.png")
             summary("Summary", "faUser") { paragraph("text") }
         }
@@ -110,9 +110,7 @@ class RendererIntegrationTest {
 
     @Test
     fun `honors per-element render scopes in every format`() {
-        val scoped = cv {
-            firstName = "Ada"
-            lastName = "Lovelace"
+        val scoped = namedCv {
             tagline = "Pioneer"
             social {
                 row {
@@ -167,7 +165,7 @@ class RendererIntegrationTest {
 
     @Test
     fun `excluding every section from a target fails clearly`() {
-        val markdownless = cv {
+        val markdownless = namedCv {
             summary("Summary", "faUser", scope = RenderScope.except(RenderTarget.MARKDOWN)) {
                 paragraph("text")
             }
@@ -181,20 +179,20 @@ class RendererIntegrationTest {
     @Test
     fun `web rendering requires at least one section`() {
         val exception = assertFailsWith<IllegalArgumentException> {
-            WebRenderer.render(cv {}, output.resolve("empty"))
+            WebRenderer.render(namedCv(), output.resolve("empty"))
         }
         assertTrue(exception.message.orEmpty().contains("at least one section"))
     }
 
     @Test
     fun `rejects duplicate and unsafe section ids`() {
-        val duplicate = cv {
+        val duplicate = namedCv {
             summary("One", "faUser", id = "same") { paragraph("one") }
             summary("Two", "faUser", id = "same") { paragraph("two") }
         }
         assertFailsWith<IllegalArgumentException> { LatexRenderer.render(duplicate, output.resolve("duplicate")) }
 
-        val traversal = cv {
+        val traversal = namedCv {
             summary("Unsafe", "faUser", id = "../outside") { paragraph("no") }
         }
         assertFailsWith<IllegalArgumentException> { LatexRenderer.render(traversal, output.resolve("traversal")) }
@@ -202,19 +200,19 @@ class RendererIntegrationTest {
 
     @Test
     fun `rejects unsafe photo paths sizes and section icons`() {
-        val unsafePhoto = cv {
+        val unsafePhoto = namedCv {
             photo("../portrait.png")
             summary("Summary", "faUser") { paragraph("text") }
         }
         assertFailsWith<IllegalArgumentException> { WebRenderer.render(unsafePhoto, output.resolve("photo")) }
 
-        val unsafeSize = cv {
+        val unsafeSize = namedCv {
             photo("portrait.png", "2cm}\\input{evil}")
             summary("Summary", "faUser") { paragraph("text") }
         }
         assertFailsWith<IllegalArgumentException> { LatexRenderer.render(unsafeSize, output.resolve("size")) }
 
-        val unsafeIcon = cv {
+        val unsafeIcon = namedCv {
             summary("Summary", "faUser}\\input{evil}") { paragraph("text") }
         }
         assertFailsWith<IllegalArgumentException> { LatexRenderer.render(unsafeIcon, output.resolve("icon")) }

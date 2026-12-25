@@ -1,0 +1,50 @@
+package cv.contract
+
+/**
+ * An object that follows the contract: a value for each required field and for
+ * some of the optional ones.
+ *
+ * @property type Type of the object, which decides about its fields.
+ */
+class ContractObject private constructor(val type: ObjectType, private val values: Map<Field<*>, Any>) {
+    /** The value of a required field. */
+    operator fun <V : Any> get(field: RequiredField<V>): V = checkNotNull(find(field)) { "$type.$field is missing" }
+
+    /** The value of an optional field, or `null` if it is missing. */
+    operator fun <V : Any> get(field: OptionalField<V>): V? = find(field)
+
+    /** The fields that have a value. */
+    val presentFields: Set<Field<*>> get() = values.keys
+
+    @Suppress("UNCHECKED_CAST") // Values.set accepts only values of the type of the field.
+    private fun <V : Any> find(field: Field<V>): V? {
+        require(field in type.fields) { "\"$type\" does not have this field \"$field\"" }
+        return values[field] as V?
+    }
+
+    /** Collects the values of one object. Empty values count as missing. */
+    internal class Values {
+        internal val present = mutableMapOf<Field<*>, Any>()
+
+        operator fun <V : Any> set(field: Field<V>, value: V?) {
+            val normalized = value?.let(field.kind::normalize)
+            if (normalized == null || field.kind.isEmpty(normalized)) present -= field else present[field] = normalized
+        }
+    }
+
+    internal companion object {
+        /**
+         * Creates an object of [type]. Fails if a required field has no value;
+         * the message starts with [place], for example `Section "talks", entry 2`.
+         */
+        fun of(type: ObjectType, place: String, fill: (Values) -> Unit): ContractObject {
+            val values = Values().also(fill).present
+            val foreign = values.keys - type.fields.toSet()
+            require(foreign.isEmpty()) { "\"$type\" has no field \"${foreign.first()}\"" }
+            type.fields.find { it.isRequired && it !in values }?.let { missing ->
+                throw IllegalArgumentException("$place: \"$type\" needs the field \"$missing\", but it is empty")
+            }
+            return ContractObject(type, values)
+        }
+    }
+}

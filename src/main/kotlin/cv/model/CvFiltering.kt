@@ -1,13 +1,4 @@
-package cv.render
-
-import cv.model.Cv
-import cv.model.EducationSection
-import cv.model.ProjectsSection
-import cv.model.ReferencesSection
-import cv.model.RenderTarget
-import cv.model.SkillsSection
-import cv.model.SummarySection
-import cv.model.WorksSection
+package cv.model
 
 /** Returns a CV filtered for [target]; elements are visible to every target by default. */
 internal fun Cv.visibleTo(target: RenderTarget): Cv = copy(
@@ -20,10 +11,16 @@ internal fun Cv.visibleTo(target: RenderTarget): Cv = copy(
                 is SkillsSection -> section.copy(entries = section.entries.filter { it.scope.includes(target) })
                 is ProjectsSection -> section.copy(projects = section.projects.filter { it.scope.includes(target) })
                 is EducationSection -> section.copy(entries = section.entries.filter { it.scope.includes(target) })
-                is ReferencesSection -> section.copy(referees = section.referees.filter { it.scope.includes(target) })
+                is ReferencesSection -> section.copy(
+                    referees = section.referees
+                        .filter { it.scope.includes(target) }
+                        .map { it.copy(contacts = it.contacts.visibleTo(target)) },
+                )
             }
         },
     social = social
-        .map { row -> row.filter { it.scope.includes(target) } }
+        .map { it.visibleTo(target) }
         .filter { it.isNotEmpty() },
 )
+
+private fun <T : Social> List<T>.visibleTo(target: RenderTarget): List<T> = filter { it.scope.includes(target) }

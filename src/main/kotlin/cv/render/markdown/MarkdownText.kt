@@ -8,6 +8,7 @@ import cv.model.Inline
 import cv.model.Italic
 import cv.model.Link
 import cv.model.NoWrap
+import cv.model.Organization
 import cv.model.Paragraph
 import cv.model.Plain
 import cv.model.RichText
@@ -35,9 +36,18 @@ internal object MarkdownText {
         is Bold -> "**${markdown(node.content)}**"
         is Italic -> "*${markdown(node.content)}*"
         is Colored -> markdown(node.content)
-        is Link -> "[${markdown(node.content)}](${escapeUrl(node.url)})"
+        is Link -> link(markdown(node.content), node.url)
         is NoWrap -> markdown(node.content)
     }
+
+    /** Renders the name of an organization and its code host, linked if there is a URL. */
+    fun organization(organization: Organization): String {
+        val host = organization.host?.let { " \\| ${escape(it.displayName)}" }.orEmpty()
+        return link(escape(organization.name) + host, organization.url)
+    }
+
+    /** Links the Markdown fragment [label] to [url], if there is one. */
+    fun link(label: String, url: String?): String = if (url == null) label else "[$label](${escapeUrl(url)})"
 
     /** Renders a [RichText] run as normalized plain text, dropping all styling. */
     fun plain(text: RichText): String = plain(text.inlines).normalizeSpace()

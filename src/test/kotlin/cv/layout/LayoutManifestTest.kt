@@ -1,8 +1,8 @@
 package cv.layout
 
-import cv.dsl.cv
 import cv.model.Organization
 import cv.model.PageFit
+import cv.testing.namedCv
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -10,7 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LayoutManifestTest {
-    private val document = cv {
+    private val document = namedCv {
         pdf { maxPages = 2 }
         summary("Summary", "faUser") { paragraph("text") }
         experience("Experience", "faSuitcase", id = "experience", pageFit = PageFit.OnPage(1)) {

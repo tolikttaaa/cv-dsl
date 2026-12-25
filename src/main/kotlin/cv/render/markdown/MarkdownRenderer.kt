@@ -1,10 +1,11 @@
 package cv.render.markdown
 
+import cv.contract.toDocument
 import cv.model.Cv
 import cv.model.RenderTarget
+import cv.model.visibleTo
 import cv.render.CvRenderer
 import cv.render.validateForRendering
-import cv.render.visibleTo
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -13,10 +14,10 @@ object MarkdownRenderer : CvRenderer {
 
     /** Generates `cv.md` in [outDir]. */
     override fun render(cv: Cv, outDir: Path) {
-        val visible = cv.visibleTo(RenderTarget.MARKDOWN)
-        require(visible.sections.isNotEmpty()) { "A Markdown CV requires at least one section" }
-        visible.validateForRendering()
+        cv.visibleTo(RenderTarget.MARKDOWN).validateForRendering()
+        val document = cv.toDocument(RenderTarget.MARKDOWN)
+        require(document.sections.isNotEmpty()) { "A Markdown CV requires at least one section" }
         Files.createDirectories(outDir)
-        outDir.resolve("cv.md").toFile().writeText(visible.renderMarkdownDocument())
+        outDir.resolve("cv.md").toFile().writeText(MarkdownTemplate.render(document))
     }
 }

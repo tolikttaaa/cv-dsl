@@ -223,9 +223,16 @@ social {
 // The whole section only appears in the PDF:
 references("References", "faQuoteLeft", scope = RenderScope.only(RenderTarget.PDF)) {
     // …and single entries can be excluded from any target the section renders in.
-    referee(name = "…", role = "…", company = Organization("…"), period = "…", email = "…")
+    referee(name = "…", role = "…", company = Organization("…"), period = "…") {
+        email("ada@example.com")
+        phone("+44 20 0000 0000", scope = RenderScope.only(RenderTarget.PDF))
+    }
 }
 ```
+
+A referee can have any of the contacts that the `social` block supports, except
+`address`. If an e-mail address is enough, pass it as `email = "…"` instead of
+the block.
 
 An element is rendered by a target when the target is in `renderers` and not in
 `excludedRenderers`. Filtering is applied once, centrally, before rendering —
@@ -327,7 +334,8 @@ line-coverage gate. The HTML report is written to
 
 See [upgrading.md](docs/upgrading.md) for changes that can need action when you
 update, [CONTRIBUTING.md](CONTRIBUTING.md) for the required change/test workflow,
-[architecture.md](docs/architecture.md) for extension points, and
+[architecture.md](docs/architecture.md) for extension points,
+[contract.md](docs/contract.md) for the objects and fields that templates get, and
 [releasing.md](docs/releasing.md) for the automated release process.
 
 ## License

@@ -3,10 +3,10 @@
 `cv-dsl` follows a one-way pipeline:
 
 ```text
-Kotlin DSL → immutable model → renderer bundle → generated files
-                                      ├── web
-                                      ├── LaTeX
-                                      └── Markdown
+Kotlin DSL → immutable model → objects with named fields → template → generated files
+                                   (the contract)            ├── web
+                                                             ├── LaTeX
+                                                             └── Markdown
 ```
 
 ## Packages and ownership
@@ -15,6 +15,8 @@ Kotlin DSL → immutable model → renderer bundle → generated files
 |---|---|---|
 | `cv.model` | Immutable document tree | HTML, LaTeX, filesystem behavior |
 | `cv.dsl` | Type-safe builders and rich-text matching | Output formatting |
+| `cv.contract` | Object types and fields that all templates share, and the objects of one CV | Layout, output formats |
+| `cv.contract.check` | Sample CVs and the check that a template supports the contract | Output formats |
 | `cv.render` | Format contracts, dispatch and validation | Consumer content |
 | `cv.render.web` | Safe HTML and bundled browser assets | LaTeX behavior |
 | `cv.render.latex` | Escaped LaTeX and bundled class/fonts | Browser behavior |
@@ -23,16 +25,42 @@ Kotlin DSL → immutable model → renderer bundle → generated files
 | `cv.generation` | Output selection and consumer asset copying | Gradle lifecycle |
 | `cv.gradle` | Consumer tasks and local tool orchestration | CV content |
 
-`Section` is sealed. `RendererBundle<C>` is the composition root for a format,
-and `Section.renderWith` exhaustively dispatches every section type. Adding a
-section therefore produces compiler errors until every renderer bundle supports
-it.
+## The contract
+
+A template never reads the model. It gets a `CvDocument`: objects with named
+fields, for example a `work` with a `role` and a `company`.
+[contract.md](contract.md) lists all types and fields.
+
+- `CvContract` and the `ObjectType` objects are the only place with the names.
+  Kotlin code uses the properties, such as `work[WorkType.role]`. A required
+  field returns a value, an optional one can return `null`.
+- `Cv.toDocument(target)` creates the objects for one render target. It drops
+  empty values and elements that the target does not show, and fails if a
+  required field is empty. `CvBuilder.build()` runs it for every target, so a
+  mistake is found when the CV is built.
+- `ContractCheck` checks that a template is complete: it needs a layout for every
+  object type and has to show the two `ContractSamples`, one with all optional
+  fields and one with none. The built-in templates must pass. A template without
+  a layout for some type still works for every CV that does not use the type.
+- `docs/contract.md` is generated from the code. `ContractReferenceTest` fails
+  when it is outdated.
+
+Changes to the contract follow these rules: an optional field or a new type keeps
+`CvContract.VERSION`. Removing or renaming one, or making a field required,
+raises it.
+
+Markdown is built this way: `MarkdownTemplate` is the document and
+`MarkdownLayouts` has one layout per object type. LaTeX and HTML still read the
+model through `RendererBundle<C>` until
+[#26](https://github.com/tolikttaaa/cv-dsl/issues/26) and
+[#27](https://github.com/tolikttaaa/cv-dsl/issues/27) are done. For them,
+`Section.renderWith` dispatches every type of the sealed `Section`, so a new
+section type does not compile until both support it.
 
 Element visibility is data, not renderer behavior: every section, entry and
 contact carries a `RenderScope` (allow-list plus deny-list of `RenderTarget`s,
-defaulting to "everywhere"). Each `CvRenderer` prunes the model once through
-`Cv.visibleTo(target)` before rendering, so section renderers never need to
-consult scopes.
+defaulting to "everywhere"). `Cv.visibleTo(target)` prunes the model once
+before rendering, so layouts never need to consult scopes.
 
 ## Generated files
 
@@ -64,8 +92,8 @@ by `\nobreak`, so they never add a page breakpoint or move a baseline.
 
 ## Public compatibility
 
-The public API includes DSL methods, model constructors/properties,
-`CvApplication`, renderer contracts, the plugin ids, the `cvGeneration`
+The public API includes DSL methods, model constructors/properties, the types,
+fields and version of `cv.contract`, `CvApplication`, renderer contracts, the plugin ids, the `cvGeneration`
 extension properties, task names and documented output paths. Changes to these
 surfaces require explicit compatibility notes and an appropriate semantic
 version bump.

@@ -3,6 +3,8 @@ package cv.testing
 import cv.model.Cv
 import cv.render.latex.LatexRenderer
 import org.apache.pdfbox.Loader
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import org.apache.pdfbox.text.PDFTextStripper
 import org.apache.pdfbox.text.TextPosition
 import java.awt.image.BufferedImage
@@ -29,6 +31,12 @@ internal class CompiledPdf(path: Path) {
                 super.writeString(text, positions)
             }
         }.apply { sortByPosition = true }.getText(document)
+    }
+
+    /** Targets of all links, without duplicates. */
+    val links: Set<String> = Loader.loadPDF(path.toFile()).use { document ->
+        document.pages.flatMap { it.annotations }.filterIsInstance<PDAnnotationLink>()
+            .mapNotNull { (it.action as? PDActionURI)?.uri }.toSet()
     }
 
     /** Vertical distance in points between the lines that contain [upper] and [lower]. */

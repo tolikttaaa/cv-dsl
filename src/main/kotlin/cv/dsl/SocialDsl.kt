@@ -1,15 +1,13 @@
 package cv.dsl
 
+import cv.model.ContactDetail
 import cv.model.RenderScope
 import cv.model.Social
 
-/**
- * Builder for one visual row of the contact block in the CV header.
- * Entries added here appear side by side on the same line.
- */
+/** The ways to reach a person, for the CV header and for referees. */
 @CvDsl
-class SocialRowBuilder {
-    internal val entries = mutableListOf<Social>()
+sealed class ContactsBuilder {
+    internal abstract fun add(contact: ContactDetail)
 
     /**
      * Adds a phone number.
@@ -17,7 +15,7 @@ class SocialRowBuilder {
      * @param scope Render targets the element appears in.
      */
     fun phone(number: String, scope: RenderScope = RenderScope.all) {
-        entries += Social.Phone(number, scope)
+        add(Social.Phone(number, scope))
     }
 
     /**
@@ -26,7 +24,7 @@ class SocialRowBuilder {
      * @param scope Render targets the element appears in.
      */
     fun telegram(handle: String, scope: RenderScope = RenderScope.all) {
-        entries += Social.Telegram(handle, scope)
+        add(Social.Telegram(handle, scope))
     }
 
     /**
@@ -35,7 +33,7 @@ class SocialRowBuilder {
      * @param scope Render targets the element appears in.
      */
     fun email(address: String, scope: RenderScope = RenderScope.all) {
-        entries += Social.Email(address, scope)
+        add(Social.Email(address, scope))
     }
 
     /**
@@ -44,7 +42,7 @@ class SocialRowBuilder {
      * @param scope Render targets the element appears in.
      */
     fun linkedin(handle: String, scope: RenderScope = RenderScope.all) {
-        entries += Social.LinkedIn(handle, scope)
+        add(Social.LinkedIn(handle, scope))
     }
 
     /**
@@ -53,7 +51,7 @@ class SocialRowBuilder {
      * @param scope Render targets the element appears in.
      */
     fun leetcode(handle: String, scope: RenderScope = RenderScope.all) {
-        entries += Social.LeetCode(handle, scope)
+        add(Social.LeetCode(handle, scope))
     }
 
     /**
@@ -62,7 +60,20 @@ class SocialRowBuilder {
      * @param scope Render targets the element appears in.
      */
     fun github(handle: String, scope: RenderScope = RenderScope.all) {
-        entries += Social.GitHub(handle, scope)
+        add(Social.GitHub(handle, scope))
+    }
+}
+
+/**
+ * Builder for one visual row of the contact block in the CV header. Its
+ * entries appear side by side.
+ */
+@CvDsl
+class SocialRowBuilder : ContactsBuilder() {
+    internal val entries = mutableListOf<Social>()
+
+    override fun add(contact: ContactDetail) {
+        entries += contact
     }
 
     /**
@@ -72,6 +83,16 @@ class SocialRowBuilder {
      */
     fun address(text: String, scope: RenderScope = RenderScope.all) {
         entries += Social.Address(text, scope)
+    }
+}
+
+/** Builder for the contacts of a referee. */
+@CvDsl
+class RefereeContactsBuilder : ContactsBuilder() {
+    internal val entries = mutableListOf<ContactDetail>()
+
+    override fun add(contact: ContactDetail) {
+        entries += contact
     }
 }
 

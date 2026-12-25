@@ -1,8 +1,7 @@
 package cv.generation
 
-import cv.dsl.cv
 import cv.model.Cv
-import org.junit.jupiter.api.io.TempDir
+import cv.testing.namedCv
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -28,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
 
 @OptIn(ExperimentalPathApi::class)
 class GeneratedFilesTest {
@@ -256,7 +256,7 @@ class GeneratedFilesTest {
         report = {},
     ).generate(root)
 
-    private fun document(section: String, photo: String?): Cv = cv {
+    private fun document(section: String, photo: String?): Cv = namedCv {
         firstName = "Ada"
         photo?.let { photo(it) }
         experience("Certificates", "faAward", id = section) {}

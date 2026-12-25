@@ -52,7 +52,17 @@ internal object LatexText {
         }
     }
 
-    /** Escapes only the characters that break a URL argument in LaTeX. */
-    fun escapeUrl(url: String): String =
-        url.replace("%", """\%""").replace("#", """\#""")
+    /**
+     * Escapes the characters that break a URL argument in LaTeX. Characters that
+     * a URL must not contain, such as braces, are percent-encoded.
+     */
+    fun escapeUrl(url: String): String = buildString {
+        for (c in url) {
+            when (c) {
+                '%', '#' -> append('\\').append(c)
+                ' ', '"', '<', '>', '\\', '^', '`', '{', '|', '}' -> append("""\%""").append("%02X".format(c.code))
+                else -> append(c)
+            }
+        }
+    }
 }
