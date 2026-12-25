@@ -17,6 +17,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # A missing Chrome fails the tests instead of skipping them.
+      CV_DSL_REQUIRE_BROWSER: true
     steps:
       - name: Check out repository
         uses: actions/checkout@v7

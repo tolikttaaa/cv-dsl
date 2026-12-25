@@ -17,6 +17,7 @@ internal object WebSummarySectionRenderer : ElementRenderer<SummarySection, WebR
         }.orEmpty()
 
         """
+            |<h2 class="visually-hidden">${h(webTitle)}</h2>
             |<div class="summary-header">
             |  <div class="summary-header-name">${h(fullName)}</div>
             |  <div class="summary-header-tagline">${h(cv.tagline)}</div>

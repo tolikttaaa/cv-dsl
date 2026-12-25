@@ -52,6 +52,8 @@ lowest useful level:
   PDF (`Cv.compilePdf` in `cv.testing`), for changes to `cvdsl.cls`,
   `cvdsl-base.sty` or the generated LaTeX. Pass a `TestTemplate` to use another
   template;
+- browser tests that use the page in Chrome (`WebPageTest`, `cv.testing.Browser`),
+  for changes to the page, its styles or scripts. They have no internet access;
 - the `examples/simple` smoke build for the consumer experience.
 
 PDF tests are skipped when LuaLaTeX is not installed. The LaTeX job in CI sets
@@ -59,6 +61,13 @@ PDF tests are skipped when LuaLaTeX is not installed. The LaTeX job in CI sets
 PDF of the simple example, so reviewers can look at it. A new package in
 `cvdsl.cls` or `cvdsl-base.sty` must be added to
 `.github/actions/setup-latex/packages.txt`.
+
+Browser tests are skipped when Chrome is not installed. The `verify` job in CI sets
+`CV_DSL_REQUIRE_BROWSER=true`, which makes them fail instead. Selenium downloads
+the matching ChromeDriver on the first run.
+
+axe-core finds only a part of all accessibility problems. After a change to the
+page, also use it with the keyboard, print it and open it without JavaScript.
 
 Changes to the published artifacts (dependencies, plugin ids, POM, supported
 versions) are tested with `examples/published`, which resolves cv-dsl from a

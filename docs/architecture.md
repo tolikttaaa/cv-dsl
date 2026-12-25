@@ -101,6 +101,24 @@ The generated sources contain objects with named fields and no layout:
 `LatexContractTest` compiles the samples with `cvdsl.cls` and with `sidebar.cls`,
 a test template that shares nothing with it.
 
+## Web page
+
+`index.html` is a complete document: it has all sections, and the links in the
+navigation are ordinary anchors. This is what readers without JavaScript, search
+engines and printers get. `app.js` adds the class `js` to the `html` element, and
+the rules for `.js` in `styles.css` turn the document into an application that
+shows one section at a time.
+
+- The address decides which section is shown. Links and buttons only change the
+  part after `#`, and `app.js` reacts to the new address. So the back button and
+  links to a section need no extra code.
+- Only sections have an HTML `id`, because it comes from the CV and is part of the
+  address. Everything else uses classes and cannot clash with it.
+- The PDF viewer is separate. If PDF.js cannot be loaded, the rest of the page
+  works, and the viewer shows a link to the PDF.
+
+`WebPageTest` uses the page in Chrome and checks it with axe-core.
+
 ## Generated files
 
 `CvApplication` renders every format into an empty staging directory and then
@@ -164,4 +182,5 @@ are copied only beneath their selected output directory.
 External tools are intentionally kept at the edge: only PDF compilation needs
 LuaLaTeX, and only local preview needs the JDK's `jwebserver`. Unit and web
 generation tests do not depend on either process. Tests that compile a PDF are
-skipped without LuaLaTeX, except in the LaTeX job of CI.
+skipped without LuaLaTeX, except in the LaTeX job of CI. Tests that use the page
+are skipped without Chrome, except in the `verify` job.

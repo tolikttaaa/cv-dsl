@@ -44,15 +44,15 @@ class RepositoryOrganizationTest {
     fun `web appends the host name and brand icon in the same style inside the link`() {
         assertEquals(
             "<a href=\"https://github.com/ada/engine\" target=\"_blank\" rel=\"noopener\">" +
-                "<strong>engine | GitHub <i class=\"fa-brands fa-github\"></i></strong></a>",
+                "<strong>engine | GitHub <i class=\"fa-brands fa-github\" aria-hidden=\"true\"></i></strong></a>",
             engine.renderWeb(emphasized = true),
         )
         assertEquals(
-            "notes | GitLab <i class=\"fa-brands fa-gitlab\"></i>",
+            "notes | GitLab <i class=\"fa-brands fa-gitlab\" aria-hidden=\"true\"></i>",
             Organization("notes", host = CodeHost.GITLAB).renderWeb(emphasized = false),
         )
         assertEquals(
-            "tables | Bitbucket <i class=\"fa-brands fa-bitbucket\"></i>",
+            "tables | Bitbucket <i class=\"fa-brands fa-bitbucket\" aria-hidden=\"true\"></i>",
             Organization("tables", host = CodeHost.BITBUCKET).renderWeb(emphasized = false),
         )
     }

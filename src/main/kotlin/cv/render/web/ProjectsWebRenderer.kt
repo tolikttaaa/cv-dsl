@@ -17,7 +17,7 @@ internal object WebProjectRenderer : ElementRenderer<Project, WebRenderContext> 
         """
             |<div class="project-card">
             |  <div class="project-header">
-            |    <div class="project-name">${h(name)}</div>
+            |    <h3 class="project-name">${h(name)}</h3>
             |    <div class="work-dates">${h(dates)}</div>
             |  </div>
             |  <div class="project-sub">${company.renderWeb(emphasized = true)}</div>

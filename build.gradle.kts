@@ -38,6 +38,9 @@ kotlin {
     }
 }
 
+// WebPageTest checks the page of the simple example.
+kotlin.sourceSets.test { kotlin.srcDir("examples/simple/src/main/kotlin") }
+
 java {
     withSourcesJar()
     withJavadocJar()
@@ -51,6 +54,8 @@ dependencies {
     testImplementation(kotlin("test-junit5"))
     testImplementation(gradleTestKit())
     testImplementation(libs.pdfbox)
+    testImplementation(libs.selenium.chrome)
+    testRuntimeOnly(libs.axe.core)
     testImplementation("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
 }
 
@@ -105,9 +110,17 @@ tasks.withType<Detekt>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
-    // Without this input, a cached run that skipped the LaTeX tests would
-    // satisfy the CI job that requires them.
-    inputs.property("requireLatex", providers.environmentVariable("CV_DSL_REQUIRE_LATEX").orElse("false"))
+    // As an input, because a cached run that skipped the LaTeX or browser tests must
+    // not satisfy the CI job that requires them. Setting any variable below makes the
+    // configuration cache store all of them, so these two are read again here.
+    for (variable in listOf("CV_DSL_REQUIRE_LATEX", "CV_DSL_REQUIRE_BROWSER")) {
+        val required = providers.environmentVariable(variable).orElse("false").get()
+        inputs.property(variable, required)
+        environment(variable, required)
+    }
+    // By default, Selenium reports its usage and downloads Chrome if it is missing.
+    environment("SE_AVOID_STATS", "true")
+    environment("SE_AVOID_BROWSER_DOWNLOAD", "true")
     // ContractReferenceTest compares it with the contract.
     inputs.file("docs/contract.md").withPathSensitivity(PathSensitivity.RELATIVE)
     finalizedBy(tasks.jacocoTestReport)

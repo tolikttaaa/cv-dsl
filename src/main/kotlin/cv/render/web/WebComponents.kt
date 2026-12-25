@@ -7,7 +7,7 @@ import cv.model.Social
 import cv.render.ElementRenderer
 
 internal fun Section.renderTitle(): String =
-    """<div class="sec-title"><i class="fa-solid fa-${webIcon()}"></i>${h(webTitle)}</div>"""
+    """<h2 class="sec-title"><i class="fa-solid fa-${webIcon()}" aria-hidden="true"></i>${h(webTitle)}</h2>"""
 
 internal fun Section.webIcon(): String = when (icon) {
     "faUser" -> "user"
@@ -26,7 +26,10 @@ internal fun List<String>.renderWeb(): String = if (isEmpty()) "" else
 /** The name with its host and link, or nothing if there is no name. */
 internal fun Organization.renderWeb(emphasized: Boolean): String {
     if (name.isBlank()) return ""
-    val text = h(name) + host?.let { " | ${h(it.displayName)} <i class=\"fa-brands fa-${it.webIcon}\"></i>" }.orEmpty()
+    val hostName = host?.let {
+        " | ${h(it.displayName)} <i class=\"fa-brands fa-${it.webIcon}\" aria-hidden=\"true\"></i>"
+    }
+    val text = h(name) + hostName.orEmpty()
     val label = if (emphasized) "<strong>$text</strong>" else text
     return url?.let {
         "<a href=\"${h(it)}\" target=\"_blank\" rel=\"noopener\">$label</a>"
@@ -63,7 +66,8 @@ internal object WebSocialRenderer : ElementRenderer<Social, WebRenderContext> {
             )
             is Social.Address -> WebContact("fa-solid", "location-dot", null, element.text)
         }
-        val content = "<i class=\"${contact.iconClass} fa-${contact.icon}\"></i><span>${h(contact.text)}</span>"
+        val icon = "<i class=\"${contact.iconClass} fa-${contact.icon}\" aria-hidden=\"true\"></i>"
+        val content = "$icon<span>${h(contact.text)}</span>"
         return contact.url?.let {
             "<a class=\"contact-item\" href=\"${h(it)}\" target=\"_blank\" rel=\"noopener\">$content</a>"
         } ?: "<div class=\"contact-item\">$content</div>"
