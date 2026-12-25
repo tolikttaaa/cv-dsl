@@ -50,6 +50,7 @@ repositories {
 dependencies {
     testImplementation(kotlin("test-junit5"))
     testImplementation(gradleTestKit())
+    testImplementation(libs.pdfbox)
     testImplementation("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
 }
 
@@ -104,6 +105,9 @@ tasks.withType<Detekt>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    // Without this input, a cached run that skipped the LaTeX tests would
+    // satisfy the CI job that requires them.
+    inputs.property("requireLatex", providers.environmentVariable("CV_DSL_REQUIRE_LATEX").orElse("false"))
     finalizedBy(tasks.jacocoTestReport)
 }
 

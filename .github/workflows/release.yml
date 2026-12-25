@@ -53,17 +53,22 @@ jobs:
       - name: Verify release and Maven publication
         run: ./gradlew --no-daemon clean check publishToMavenLocal
 
+      - name: Set up LaTeX
+        uses: ./.github/actions/setup-latex
+
       - name: Build demo artifacts
-        run: ./gradlew --no-daemon -p examples/simple clean generateWeb generateLatex
+        run: ./gradlew --no-daemon -p examples/simple clean generateWeb generatePdf
 
       - name: Package demo
-        run: tar -czf cv-dsl-simple-example.tar.gz -C examples/simple/build web latex
+        run: |
+          tar -czf cv-dsl-simple-example.tar.gz -C examples/simple/build web latex
+          cp examples/simple/build/cv.pdf cv-dsl-simple-example.pdf
 
       - name: Upload release artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ needs.release-please.outputs.tag-name }}
-        run: gh release upload "$TAG_NAME" build/libs/*.jar cv-dsl-simple-example.tar.gz --clobber
+        run: gh release upload "$TAG_NAME" build/libs/*.jar cv-dsl-simple-example.tar.gz cv-dsl-simple-example.pdf --clobber
 
   publish:
     needs: [release-please, release-artifacts]

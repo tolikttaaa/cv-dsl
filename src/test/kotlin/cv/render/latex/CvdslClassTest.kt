@@ -1,8 +1,7 @@
 package cv.render.latex
 
-import org.junit.jupiter.api.Assumptions.assumeTrue
+import cv.testing.Lualatex
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -10,7 +9,7 @@ import kotlin.test.assertEquals
 
 /**
  * Typesets fragments with the bundled `cvdsl.cls` and the real LuaLaTeX.
- * Skipped when no LuaLaTeX is installed (as on the default CI runner).
+ * See [Lualatex] for when it is skipped.
  */
 class CvdslClassTest {
     @TempDir
@@ -28,9 +27,6 @@ class CvdslClassTest {
 
     /** Widths of each fragment typeset in an `\hbox`, as printed by TeX. */
     private fun measure(vararg fragments: Pair<String, String>): Map<String, String> {
-        val lualatex = listOf("/Library/TeX/texbin/lualatex", "lualatex").firstOrNull(::isRunnable)
-        assumeTrue(lualatex != null, "LuaLaTeX is not installed")
-
         LatexTemplate.extractTo(directory)
         directory.resolve("measure.tex").writeText(
             buildString {
@@ -43,19 +39,8 @@ class CvdslClassTest {
                 appendLine("""\end{document}""")
             },
         )
-        val process = ProcessBuilder(lualatex, "-interaction=nonstopmode", "measure.tex")
-            .directory(directory.toFile())
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.bufferedReader().use { it.readText() }
-        assertEquals(0, process.waitFor(), output)
+        val output = Lualatex.compile(directory, "measure.tex")
         return Regex("""^WIDTH (\w+)=(\S+)$""", RegexOption.MULTILINE).findAll(output)
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
-
-    private fun isRunnable(executable: String): Boolean = runCatching {
-        val process = ProcessBuilder(executable, "--version").redirectErrorStream(true)
-            .redirectOutput(File.createTempFile("lualatex", ".version")).start()
-        process.waitFor() == 0
-    }.getOrDefault(false)
 }

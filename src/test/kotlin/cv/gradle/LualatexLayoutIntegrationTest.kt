@@ -4,20 +4,19 @@ import cv.dsl.cv
 import cv.model.Organization
 import cv.model.PageFit
 import cv.render.latex.LatexRenderer
+import cv.testing.Lualatex
 import cv.testing.assertReportRow
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
  * Compiles a generated document with the real LuaLaTeX and verifies that the
- * page marks of `cvdsl.cls` report where elements landed. Skipped when no
- * LuaLaTeX is installed (as on the default CI runner).
+ * page marks of `cvdsl.cls` report where elements landed. See [Lualatex] for
+ * when it is skipped.
  */
 class LualatexLayoutIntegrationTest {
     @TempDir
@@ -25,14 +24,11 @@ class LualatexLayoutIntegrationTest {
 
     @Test
     fun `page marks of the compiled PDF drive the layout verification`() {
-        val lualatex = listOf("/Library/TeX/texbin/lualatex", "lualatex").firstOrNull(::isRunnable)
-        assumeTrue(lualatex != null, "LuaLaTeX is not installed")
-
         val project = ProjectBuilder.builder().withProjectDir(directory.toFile()).build()
         val latex = project.layout.buildDirectory.dir("latex").get().asFile
         LatexRenderer.render(longCv, latex.toPath())
         val task = project.tasks.register("compileTest", CompileCvPdfTask::class.java).get().apply {
-            lualatexExecutable.set(lualatex)
+            lualatexExecutable.set(Lualatex.executable())
             latexDirectory.set(latex)
             pdfFile.set(project.layout.buildDirectory.file("cv.pdf"))
             logFile.set(project.layout.buildDirectory.file("lualatex.log"))
@@ -77,10 +73,4 @@ class LualatexLayoutIntegrationTest {
             entry("Technical", listOf("Algorithms", "Mathematics"))
         }
     }
-
-    private fun isRunnable(executable: String): Boolean = runCatching {
-        val process = ProcessBuilder(executable, "--version").redirectErrorStream(true)
-            .redirectOutput(File.createTempFile("lualatex", ".version")).start()
-        process.waitFor() == 0
-    }.getOrDefault(false)
 }
