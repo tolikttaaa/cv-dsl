@@ -3,7 +3,7 @@ package cv.render
 import cv.model.CodeHost
 import cv.model.Organization
 import cv.render.latex.renderLatex
-import cv.render.markdown.renderMarkdown
+import cv.render.markdown.MarkdownText
 import cv.render.web.renderWeb
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,9 +59,9 @@ class RepositoryOrganizationTest {
 
     @Test
     fun `Markdown appends the host name inside the link`() {
-        assertEquals("**[engine \\| GitHub](https://github.com/ada/engine)**", engine.renderMarkdown(emphasized = true))
+        assertEquals("[engine \\| GitHub](https://github.com/ada/engine)", MarkdownText.organization(engine))
         val notes = Organization("notes", host = CodeHost.GITLAB)
-        assertEquals("notes \\| GitLab", notes.renderMarkdown(emphasized = false))
+        assertEquals("notes \\| GitLab", MarkdownText.organization(notes))
     }
 
     @Test
@@ -72,6 +72,6 @@ class RepositoryOrganizationTest {
             "<a href=\"https://www.azul.com/\" target=\"_blank\" rel=\"noopener\"><strong>Azul</strong></a>",
             plain.renderWeb(emphasized = true),
         )
-        assertEquals("**[Azul](https://www.azul.com/)**", plain.renderMarkdown(emphasized = true))
+        assertEquals("[Azul](https://www.azul.com/)", MarkdownText.organization(plain))
     }
 }

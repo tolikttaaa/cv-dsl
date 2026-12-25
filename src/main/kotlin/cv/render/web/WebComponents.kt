@@ -23,7 +23,9 @@ internal fun Section.webIcon(): String = when (icon) {
 internal fun List<String>.renderWeb(): String = if (isEmpty()) "" else
     "<div class=\"tags\">${joinToString("") { "<span class=\"tag\">${h(it)}</span>" }}</div>"
 
+/** The name with its host and link, or nothing if there is no name. */
 internal fun Organization.renderWeb(emphasized: Boolean): String {
+    if (name.isBlank()) return ""
     val text = h(name) + host?.let { " | ${h(it.displayName)} <i class=\"fa-brands fa-${it.webIcon}\"></i>" }.orEmpty()
     val label = if (emphasized) "<strong>$text</strong>" else text
     return url?.let {

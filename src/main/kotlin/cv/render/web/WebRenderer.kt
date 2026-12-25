@@ -2,9 +2,9 @@ package cv.render.web
 
 import cv.model.Cv
 import cv.model.RenderTarget
+import cv.model.visibleTo
 import cv.render.CvRenderer
 import cv.render.validateForRendering
-import cv.render.visibleTo
 import java.nio.file.Files
 import java.nio.file.Path
 

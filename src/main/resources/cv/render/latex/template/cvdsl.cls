@@ -170,8 +170,6 @@
 \newcommand{\mailSymbol}    {\faAt}
 \newcommand{\chatSymbol}    {\faPaperPlane}
 \newcommand{\locationSymbol}{\faMapMarked}
-\newcommand{\markerSymbol}  {\faMapMarker}
-\newcommand{\infoSymbol}    {\faInfo}
 \newcommand{\linkedinSymbol}{\faLinkedin}
 \newcommand{\leetcodeSymbol}{\faLink}
 \newcommand{\mobileSymbol}  {\faMobile}
@@ -376,9 +374,10 @@
 }
 
 % \project[key]{name}{company}{dates}{description}{chips}
+% The company, the dates and the chips may be empty.
 \newcommand\project[6][]{%
   \begin{minipage}[t]{\dimexpr(\linewidth) - 1.5em}
-    \textbf{\textsc{#2}}, #3\hfill\textbf{#4}\smallskip\\
+    \textbf{\textsc{#2}}\ifblank{#3}{}{, #3}\hfill\textbf{#4}\smallskip\\
     #5\par
     \ifblank{#6}{\cv@mark{#1}\footnotesize\mbox{}}{\smallskip\footnotesize#6\cv@mark{#1}\\}%
   \end{minipage}\\%
@@ -405,17 +404,69 @@
 }
 
 %% ─── Referees ───────────────────────────────────────────────────────────────
-%% Up to three references side by side, each a third of the line wide.
+%% Up to three references per row, in columns of equal width. The section has
+%% the left edge and the gaps of the longtable sections. Every line of a
+%% reference is a paragraph of its own, so an empty value leaves no line behind.
 
-\newenvironment{referees}{}{\hfill\bigskip}
+\newcount\cv@refereecolumn
+\newlength{\cv@refereegap}
+\newlength{\cv@refereewidth}
 
-% \referee[key]{name}{role}{company}{period}{email}
+\newenvironment{referees}{%
+  \par\nobreak\vskip\LTpre\nointerlineskip
+  \parskip\z@
+  \leftskip0.75em
+  \cv@refereecolumn\z@
+  \cv@refereegap2em
+  \cv@refereewidth\dimexpr(\linewidth - 1.5em - 2\cv@refereegap)/3\relax
+}{%
+  \par\vskip\LTpost
+}
+
+% \refereecontact{icon}{url}{text} — one contact of a referee; the url may be empty.
+% All icons take the same width, so that the texts start at the same position.
+\newcommand*\refereecontact[3]{%
+  \cv@setaddress{#3}%
+  \hangindent1.6em\hangafter\@ne
+  \hyphenpenalty\@M
+  \makebox[1.6em][l]{\makebox[1.2em]{\textcolor{symbolcolor}{#1}}}%
+  \ifblank{#2}{\cv@address}{\link{#2}{\cv@address}}\par
+}
+
+% \cv@setaddress{text} — stores a contact in \cv@address. If it is too long for
+% one line, it can continue on the next one: best after "@" or "/", then after
+% ".", and only if there is no other way after any character. There is never a
+% hyphen, because it would change the address.
+\ExplSyntaxOn
+\cs_new_protected:Npn \cv@setaddress #1
+  {
+    \tl_set:Nn \cv@address {#1}
+    \hbox_set:Nn \l_tmpa_box { \cv@address }
+    \dim_compare:nNnT { \box_wd:N \l_tmpa_box } > { \linewidth - 1.6em }
+      {
+        \regex_replace_all:nnN { \c[LO][^@/\.] } { \0 \c{penalty}1000\c{relax} } \cv@address
+        \regex_replace_all:nnN { \c[LO]\. }      { \0 \c{penalty}100\c{relax} }  \cv@address
+        \regex_replace_all:nnN { \c[LO][@/] }    { \0 \c{penalty}0\c{relax} }    \cv@address
+      }
+  }
+\ExplSyntaxOff
+
+% \referee[key]{name}{role}{company}{period}{contacts}
+% Everything but the name may be empty. The contacts are \refereecontact commands.
 \newcommand*\referee[6][]{%
-  \hspace{1em}%
-  \begin{minipage}[t]{\dimexpr(\linewidth/3) - 3em}
-    \textbf{#2}\\[2pt]
-    {\small\textcolor{symbolcolor}{\infoSymbol}\enspace\emph{#3}}\\[1pt]
-    {\small\textcolor{symbolcolor}{\markerSymbol}\enspace\textsc{#4}\enspace(#5)}\\[1pt]
-    {\small\textcolor{symbolcolor}{\mailSymbol}\enspace\href{mailto:#6}{#6}}\cv@mark{#1}
+  \ifnum\cv@refereecolumn=3
+    \par\vskip\bigskipamount
+    \cv@refereecolumn\z@
+  \fi
+  \ifnum\cv@refereecolumn>\z@\hspace{\cv@refereegap}\fi
+  \advance\cv@refereecolumn\@ne
+  \begin{minipage}[t]{\cv@refereewidth}
+    \raggedright
+    \strut\textbf{#2}\cv@mark{#1}\par
+    \small
+    \ifblank{#3}{}{\emph{#3}\par}%
+    \ifblank{#4#5}{}{\textsc{#4}\ifblank{#4}{}{\ifblank{#5}{}{, }}#5\par}%
+    \ifblank{#6}{}{\smallskip#6}%
   \end{minipage}%
+  \ignorespaces
 }

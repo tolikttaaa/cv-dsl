@@ -24,7 +24,9 @@ internal object LatexSocialRenderer : ElementRenderer<Social, LatexRenderContext
     }
 }
 
+/** The name with its host and link, or nothing if there is no name. */
 internal fun Organization.renderLatex(emphasized: Boolean): String {
+    if (name.isBlank()) return ""
     val text = latexEscape(name) +
         host?.let { """ \textbar{} ${latexEscape(it.displayName)}\enspace\${it.latexSymbol}""" }.orEmpty()
     val label = if (emphasized) """\textbf{$text}""" else text

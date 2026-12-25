@@ -3,10 +3,10 @@ package cv.render.latex
 import cv.layout.LayoutManifest
 import cv.model.Cv
 import cv.model.RenderTarget
+import cv.model.visibleTo
 import cv.render.CvRenderer
 import cv.render.renderWith
 import cv.render.validateForRendering
-import cv.render.visibleTo
 import java.nio.file.Files
 import java.nio.file.Path
 

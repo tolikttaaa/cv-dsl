@@ -134,7 +134,7 @@ class EducationBuilder {
         pageFit: PageFit = PageFit.Anywhere,
         description: TextBuilder.() -> Unit,
     ) {
-        entries += EducationEntry(years, richText(description), scope, pageFit)
+        entries += EducationEntry(years, richText(description), scope = scope, pageFit = pageFit)
     }
 
     /**
@@ -157,12 +157,7 @@ class EducationBuilder {
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
     ) {
-        entries += EducationEntry(years, richText {
-            +"$degree: "
-            val url = institution.url
-            if (url != null) link(url) { bold(institution.name) } else bold(institution.name)
-            if (location.isNotEmpty()) +", $location"
-        }, scope, pageFit)
+        entries += EducationEntry(years, plainText(degree), institution, location, scope, pageFit)
     }
 }
 
@@ -174,8 +169,38 @@ class ReferencesBuilder {
     internal val referees = mutableListOf<Referee>()
 
     /**
-     * Adds one professional reference. The [company] name is linked when
-     * [Organization.url] is set, but not emphasized — the referee block stays compact.
+     * Adds one professional reference with any number of contacts:
+     *
+     * ```kotlin
+     * referee("Charles Babbage", "Inventor", Organization("Analytical Engines"), "1833 – 1852") {
+     *     email("charles@example.com")
+     *     phone("+44 20 0000 0000", scope = RenderScope.only(RenderTarget.PDF))
+     * }
+     * ```
+     *
+     * The [company] name is linked when [Organization.url] is set, but not
+     * emphasized — the referee block stays compact.
+     *
+     * @param scope Render targets the element appears in.
+     * @param pageFit Where the reference must land in the PDF.
+     * @param contacts How to reach the person.
+     */
+    fun referee(
+        name: String,
+        role: String,
+        company: Organization,
+        period: String,
+        scope: RenderScope = RenderScope.all,
+        pageFit: PageFit = PageFit.Anywhere,
+        contacts: RefereeContactsBuilder.() -> Unit,
+    ) {
+        val entries = RefereeContactsBuilder().apply(contacts).entries.toList()
+        referees += Referee(name, role, company, period, entries, scope, pageFit)
+    }
+
+    /**
+     * Adds one professional reference with an [email] address as the only
+     * contact. It may be empty.
      *
      * @param scope Render targets the element appears in.
      * @param pageFit Where the reference must land in the PDF.
@@ -189,6 +214,8 @@ class ReferencesBuilder {
         scope: RenderScope = RenderScope.all,
         pageFit: PageFit = PageFit.Anywhere,
     ) {
-        referees += Referee(name, role, company, period, email, scope, pageFit)
+        referee(name, role, company, period, scope, pageFit) {
+            if (email.isNotBlank()) email(email)
+        }
     }
 }

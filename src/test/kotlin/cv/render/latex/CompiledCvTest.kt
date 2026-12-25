@@ -1,5 +1,6 @@
 package cv.render.latex
 
+import cv.contract.check.ContractSamples
 import cv.dsl.cv
 import cv.model.CodeHost
 import cv.model.CvColor
@@ -8,7 +9,11 @@ import cv.testing.compilePdf
 import cv.testing.sampleCv
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.readText
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * Compiles CVs that use every element, so a broken command of `cvdsl.cls`
@@ -42,7 +47,58 @@ class CompiledCvTest {
         // Skills, education, references
         pdf.assertContains("Technical Algorithms, Bernoulli numbers")
         pdf.assertContains("1828 – 1835 Private study: University of London, London")
-        pdf.assertContains("Charles Babbage", "Inventor", "Analytical Engine (1833 – 1852)", "charles@example.com")
+        pdf.assertContains("Charles Babbage", "Inventor", "Analytical Engine, 1833 – 1852", "charles@example.com")
+    }
+
+    @Test
+    fun `references stand in rows of three, and a long address wraps without a hyphen`() {
+        val names = listOf("Charles Babbage", "Mary Somerville", "Luigi Menabrea", "Augustus De Morgan")
+        val address = "augustus.de.morgan@mathematics.university-college.example.com"
+        val pdf = cv {
+            firstName = "Ada"
+            lastName = "Lovelace"
+            references("References", "faQuoteLeft") {
+                names.forEach { name ->
+                    referee(name, "Professor", Organization("University"), "1840") {
+                        if (name == names.last()) email(address)
+                    }
+                }
+            }
+        }.compilePdf(directory)
+
+        assertEquals(0f, pdf.distance(names[0], names[1]))
+        assertEquals(0f, pdf.distance(names[0], names[2]))
+        assertTrue(pdf.distance(names[0], names[3]) > 0f)
+        assertFalse(address in pdf.text, "The address fits on one line, so the test checks nothing:\n${pdf.text}")
+        pdf.assertContains(address)
+    }
+
+    @Test
+    fun `a contact without a place to break stays in its column`() {
+        val handle = "verylongbutvalidgithubusername123456"
+        val pdf = cv {
+            firstName = "Ada"
+            lastName = "Lovelace"
+            pdf { fontSize = 16.0 }
+            references("References", "faQuoteLeft") {
+                for (contact in listOf(handle, "next", "ab{c}d")) {
+                    referee("Charles Babbage", "Inventor", Organization("Engines"), "1833") { github(contact) }
+                }
+            }
+        }.compilePdf(directory)
+
+        assertFalse("Overfull" in directory.resolve("cv.log").readText())
+        pdf.assertContains("github.com/next", "ab{c}d")
+        assertEquals(setOf(handle, "next", "ab%7Bc%7Dd").map { "https://github.com/$it" }.toSet(), pdf.links)
+    }
+
+    @Test
+    fun `empty optional values leave no punctuation behind`() {
+        val lines = ContractSamples.minimal.compilePdf(directory).text.lines().map { it.trim().lowercase() }
+
+        fun firstLineOf(section: String) = lines[lines.indexOfFirst { it.endsWith(section) } + 1]
+        assertEquals("note g", firstLineOf("projects"))
+        assertEquals("charles babbage", firstLineOf("references"))
     }
 
     @Test

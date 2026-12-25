@@ -18,6 +18,7 @@ import cv.model.SkillsSection
 import cv.model.Social
 import cv.model.SummarySection
 import cv.model.WorksSection
+import cv.testing.namedCv
 import cv.testing.sampleCv
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -155,14 +156,12 @@ class CvDslTest {
         assertTrue(education.entries.first().description.inlines.any { it is Link })
 
         val references = assertIs<ReferencesSection>(sampleCv.sections[5])
-        assertEquals("charles@example.com", references.referees.single().email)
+        assertEquals(listOf(Social.Email("charles@example.com")), references.referees.single().contacts)
     }
 
     @Test
-    fun `uses defaults for an empty CV`() {
-        val empty = cv {}
-        assertEquals("", empty.firstName)
-        assertEquals("", empty.lastName)
+    fun `uses defaults for everything but the name`() {
+        val empty = namedCv()
         assertEquals("", empty.tagline)
         assertEquals("", empty.footerText)
         assertTrue(empty.hyphenation)

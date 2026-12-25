@@ -1,5 +1,6 @@
 package cv.dsl
 
+import cv.contract.requireContract
 import cv.model.Cv
 import cv.model.EducationSection
 import cv.model.PageFit
@@ -233,7 +234,10 @@ class CvBuilder {
         )
     }
 
-    /** Finalizes the builder into an immutable [Cv]. */
+    /**
+     * Finalizes the builder into an immutable [Cv]. Fails if a section or an
+     * entry lacks a field that [cv.contract.CvContract] requires.
+     */
     fun build() = Cv(
         firstName = firstName,
         lastName = lastName,
@@ -244,7 +248,7 @@ class CvBuilder {
         social = social,
         sections = sections.toList(),
         pdf = pdf,
-    )
+    ).also(Cv::requireContract)
 }
 
 /** Entry point of the CV DSL: builds a complete [Cv] document. */

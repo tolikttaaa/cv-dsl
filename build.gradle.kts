@@ -108,6 +108,8 @@ tasks.test {
     // Without this input, a cached run that skipped the LaTeX tests would
     // satisfy the CI job that requires them.
     inputs.property("requireLatex", providers.environmentVariable("CV_DSL_REQUIRE_LATEX").orElse("false"))
+    // ContractReferenceTest compares it with the contract.
+    inputs.file("docs/contract.md").withPathSensitivity(PathSensitivity.RELATIVE)
     finalizedBy(tasks.jacocoTestReport)
 }
 

@@ -9,6 +9,7 @@ import cv.model.ReferencesSection
 import cv.model.SkillsSection
 import cv.model.SummarySection
 import cv.model.WorksSection
+import cv.testing.namedCv
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -18,17 +19,17 @@ import kotlin.test.assertTrue
 class PdfLayoutDslTest {
     @Test
     fun `pdf block sets the print settings and defaults to the class defaults`() {
-        assertEquals(PdfLayout(), cv {}.pdf)
-        assertEquals(PdfLayout(fontSize = 9.5, maxPages = 2), cv { pdf { fontSize = 9.5; maxPages = 2 } }.pdf)
-        assertEquals(PdfLayout(maxPages = 1), cv { pdf { maxPages = 1 } }.pdf)
+        assertEquals(PdfLayout(), namedCv().pdf)
+        assertEquals(PdfLayout(fontSize = 9.5, maxPages = 2), namedCv { pdf { fontSize = 9.5; maxPages = 2 } }.pdf)
+        assertEquals(PdfLayout(maxPages = 1), namedCv { pdf { maxPages = 1 } }.pdf)
     }
 
     @Test
     fun `rejects unusable print settings and page numbers`() {
-        val small = assertFailsWith<IllegalArgumentException> { cv { pdf { fontSize = 5.5 } } }
+        val small = assertFailsWith<IllegalArgumentException> { namedCv { pdf { fontSize = 5.5 } } }
         assertTrue(small.message.orEmpty().contains("between 6.0 and 16.0 pt"))
         assertFailsWith<IllegalArgumentException> { PdfLayout(fontSize = 16.5) }
-        val pages = assertFailsWith<IllegalArgumentException> { cv { pdf { maxPages = 0 } } }
+        val pages = assertFailsWith<IllegalArgumentException> { namedCv { pdf { maxPages = 0 } } }
         assertTrue(pages.message.orEmpty().contains("at least 1"))
         val page = assertFailsWith<IllegalArgumentException> { PageFit.OnPage(0) }
         assertTrue(page.message.orEmpty().contains("start at 1"))
@@ -37,7 +38,7 @@ class PdfLayoutDslTest {
     @Test
     fun `every section and entry carries its page rule`() {
         val organization = Organization("Org")
-        val built = cv {
+        val built = namedCv {
             summary("Summary", "faUser", pageFit = PageFit.OnPage(1)) { paragraph("text") }
             experience("Experience", "faSuitcase", id = "experience", pageFit = PageFit.SinglePage) {
                 work("Role", organization, "City", "2020", emptyList(), pageFit = PageFit.OnPage(1)) {

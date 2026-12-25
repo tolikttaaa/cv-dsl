@@ -1,8 +1,7 @@
 package cv.generation
 
-import cv.dsl.cv
+import cv.testing.namedCv
 import cv.testing.sampleCv
-import org.junit.jupiter.api.io.TempDir
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -13,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
 
 class CvApplicationTest {
     @TempDir
@@ -107,7 +107,7 @@ class CvApplicationTest {
 
     @Test
     fun `rejects asset paths outside the generated directory`() {
-        val unsafe = cv {
+        val unsafe = namedCv {
             photo("../secret.png")
             summary("Summary", "faUser") { paragraph("text") }
         }

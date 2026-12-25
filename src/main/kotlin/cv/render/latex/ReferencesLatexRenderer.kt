@@ -1,7 +1,11 @@
 package cv.render.latex
 
+import cv.contract.ContactType
+import cv.contract.toContact
+import cv.model.ContactDetail
 import cv.model.Referee
 import cv.model.ReferencesSection
+import cv.model.Social
 import cv.render.ElementRenderer
 
 /** Renders the references collection and individual referee entries. */
@@ -25,7 +29,24 @@ internal object LatexRefereeRenderer : ElementRenderer<Referee, LatexRenderConte
             appendLine("""        {${latexEscape(name)}}""")
             appendLine("""        {${latexEscape(role)}}""")
             appendLine("""        {${company.renderLatex(emphasized = false)}} {${latexEscape(period)}}""")
-            appendLine("""        {${latexEscape(email)}}""")
+            appendLine("""        {${contacts.joinToString("") { it.renderLatexLine() }}}""")
         }
     }
 }
+
+private fun ContactDetail.renderLatexLine(): String {
+    val contact = toContact()
+    val url = contact[ContactType.url]?.let(LatexText::escapeUrl).orEmpty()
+    return """\refereecontact{\$latexSymbol}{$url}{${latexEscape(contact[ContactType.text])}}"""
+}
+
+/** `cvdsl.cls` icon alias of a contact. */
+private val ContactDetail.latexSymbol: String
+    get() = when (this) {
+        is Social.Phone -> "mobileSymbol"
+        is Social.Telegram -> "chatSymbol"
+        is Social.Email -> "mailSymbol"
+        is Social.LinkedIn -> "linkedinSymbol"
+        is Social.LeetCode -> "leetcodeSymbol"
+        is Social.GitHub -> "githubSymbol"
+    }

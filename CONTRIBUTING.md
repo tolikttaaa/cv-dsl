@@ -16,14 +16,20 @@ For a new model element:
 
 1. add the immutable type under `cv.model`;
 2. expose it through the smallest appropriate builder under `cv.dsl`;
-3. add a renderer contract when it is a new leaf type;
-4. implement and register both web and LaTeX renderers;
-5. extend the simple example so the feature can be inspected manually;
-6. add focused model/DSL tests and assertions against both generated formats;
-7. update README/API documentation and architecture notes.
+3. add its type or fields to `cv.contract` and fill them in `Cv.toDocument`.
+   Read the rules for changes in [architecture.md](docs/architecture.md#the-contract)
+   first, because templates of users depend on the names;
+4. add it to both `ContractSamples`: with all optional fields and with none;
+5. add a layout to `MarkdownLayouts`, and implement and register both web and
+   LaTeX renderers;
+6. extend the simple example so the feature can be inspected manually;
+7. add focused model/DSL tests and assertions against every generated format;
+8. update README/API documentation and architecture notes. When
+   `ContractReferenceTest` fails, replace `docs/contract.md` with the generated
+   `build/contract.md`.
 
-For a new section type, update the sealed `Section` hierarchy and exhaustive
-`Section.renderWith` dispatch. The build must never leave one output format
+For a new section type, update the sealed `Section` hierarchy, `SectionKind` and
+the exhaustive `Section.renderWith` dispatch. The build must never leave one output format
 silently unsupported. The exhaustive entry listing of `LayoutManifest` then
 requires its entries too; give their `cvdsl.cls` commands an optional
 page-mark key (see `\work`) so page rules can be verified.

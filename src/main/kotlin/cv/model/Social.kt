@@ -16,37 +16,37 @@ sealed interface Social {
     data class Phone(
         val number: String,
         override val scope: RenderScope = RenderScope.all,
-    ) : Social
+    ) : ContactDetail
 
     /** Telegram handle without the `@` (linked to `t.me/<handle>`). */
     data class Telegram(
         val handle: String,
         override val scope: RenderScope = RenderScope.all,
-    ) : Social
+    ) : ContactDetail
 
     /** E-mail address (linked as `mailto:`). */
     data class Email(
         val address: String,
         override val scope: RenderScope = RenderScope.all,
-    ) : Social
+    ) : ContactDetail
 
     /** LinkedIn profile id (linked to `linkedin.com/in/<handle>`). */
     data class LinkedIn(
         val handle: String,
         override val scope: RenderScope = RenderScope.all,
-    ) : Social
+    ) : ContactDetail
 
     /** LeetCode username (linked to `leetcode.com/u/<handle>`). */
     data class LeetCode(
         val handle: String,
         override val scope: RenderScope = RenderScope.all,
-    ) : Social
+    ) : ContactDetail
 
     /** GitHub username (linked to `github.com/<handle>`). */
     data class GitHub(
         val handle: String,
         override val scope: RenderScope = RenderScope.all,
-    ) : Social
+    ) : ContactDetail
 
     /** Free-form location text, e.g. a city or country. */
     data class Address(
@@ -54,3 +54,6 @@ sealed interface Social {
         override val scope: RenderScope = RenderScope.all,
     ) : Social
 }
+
+/** A [Social] entry that reaches a person, so any of them but [Social.Address]. A [Referee] has only these. */
+sealed interface ContactDetail : Social
