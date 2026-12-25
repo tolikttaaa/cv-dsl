@@ -151,6 +151,17 @@ cvGeneration {
 }
 ```
 
+### Add files to the site
+
+`assembleSite` replaces `build/site` on every run. Keep files such as `CNAME` or
+`robots.txt` in your project and add their directory to the task:
+
+```kotlin
+tasks.assembleSite {
+    from("public")
+}
+```
+
 ## Organizations and repositories
 
 Positions, projects and references point to an `Organization`, whose name is

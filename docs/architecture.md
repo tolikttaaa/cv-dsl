@@ -37,10 +37,12 @@ consult scopes.
 ## Generated files
 
 `CvApplication` renders every format into an empty staging directory and then
-moves the files into the output directory. The list of these files is kept in
-`cv-dsl/<format>.files` of the build directory. The next run uses it to remove
-files that are no longer generated, and leaves everything else alone. Renderers
-only write files; they never clean up.
+moves the files into the output directory. Their paths and checksums are kept in
+`cv-dsl/<format>.files` of the build directory. The next run removes a file only
+if it is on this list, is no longer generated and has not changed since. It
+checks for conflicts before it changes anything, and it never follows symbolic
+links below the output directory. Renderers only write files; they never clean
+up.
 
 ## PDF layout verification
 

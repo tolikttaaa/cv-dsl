@@ -34,6 +34,8 @@ jobs:
     timeout-minutes: 20
     env:
       CV_DSL_VERSION: ${{ needs.release-please.outputs.tag-name }}
+      # A missing LuaLaTeX fails the PDF tests instead of skipping them.
+      CV_DSL_REQUIRE_LATEX: true
     steps:
       - name: Check out released tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,11 +52,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Verify release and Maven publication
-        run: ./gradlew --no-daemon clean check publishToMavenLocal
-
       - name: Set up LaTeX
         uses: ./.github/actions/setup-latex
+
+      - name: Verify release and Maven publication
+        run: ./gradlew --no-daemon clean check publishToMavenLocal
 
       - name: Build demo artifacts
         run: ./gradlew --no-daemon -p examples/simple clean generateWeb generatePdf
