@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Releases follow
 ## [0.5.0](https://github.com/tolikttaaa/cv-dsl/compare/v0.4.0...v0.5.0) (2026-12-25)
 
 
+### Before you update
+
+Subprojects now write to their own build directory, and files that are no longer
+generated are removed from the output. Read the
+[upgrade notes](https://github.com/tolikttaaa/cv-dsl/blob/v0.5.0/docs/upgrading.md#050).
+
 ### Bug Fixes
 
 * keep tags intact and leave no gaps for empty fields ([#54](https://github.com/tolikttaaa/cv-dsl/issues/54)) ([de8f0ad](https://github.com/tolikttaaa/cv-dsl/commit/de8f0ad72c2101c2b98bb2a067b2c07d54cbea87)), refs [#21](https://github.com/tolikttaaa/cv-dsl/issues/21)
