@@ -37,9 +37,9 @@ class HtmlCustomTypesTest {
         val item = "objects/item.html" to "{{title}}"
         assertEquals("<b>Notes</b>", talk(item, "sections/talk.html" to "<b>{{objects}}</b>"))
         assertEquals(
-            "talk talks: ",
-            page(listOf("sections/talk.html" to "{{type}} {{id}}: {{objects}}")) {
-                objects("Talks", "faMicrophone", id = "talks", type = "talk") {}
+            "talk talks: Notes",
+            page(listOf(item, "sections/talk.html" to "{{type}} {{id}}: {{objects}}")) {
+                objects("Talks", "faMicrophone", id = "talks", type = "talk") { item { field("title", "Notes") } }
             },
         )
     }

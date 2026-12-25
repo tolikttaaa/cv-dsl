@@ -6,17 +6,22 @@ import cv.model.Organization
 import cv.render.latex.LatexRenderer
 import cv.render.markdown.MarkdownRenderer
 import cv.render.web.WebRenderer
+import cv.testing.Lualatex
 import cv.testing.compilePdf
+import cv.testing.namedCv
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Tags keep their text, and empty tags and locations leave no trace in any format. */
+/** Tags keep their text, and empty tags, locations, lists and sections leave no trace in any format. */
 class OptionalFieldsTest {
     @TempDir
     lateinit var directory: Path
@@ -75,6 +80,34 @@ class OptionalFieldsTest {
         val html = directory.resolve("index.html").readText()
         assertContains(html, """<div class="work-sub"><strong>Acme</strong></div>""")
         assertContains(html, "Degree: <strong>School</strong></div>")
+    }
+
+    @Test
+    fun `empty lists and sections change nothing in any format`() {
+        fun document(empty: Boolean) = namedCv {
+            if (empty) skills("Skills", "faCode") {}
+            experience("Experience", "faSuitcase", id = "experience") {
+                work("Role", Organization("Acme"), "", "2021") {
+                    paragraph("Text.")
+                    if (empty) bullets {}
+                }
+                if (empty) work("Role", Organization("Acme"), "", "2020") { bullets { item("") } }
+                else work("Role", Organization("Acme"), "", "2020") {}
+            }
+            if (empty) objects("Talks", "faMicrophone", id = "talks", type = "talk") {}
+        }
+
+        val (filled, withEmptyParts) = listOf(false, true).map { empty ->
+            val output = directory.resolve("$empty")
+            listOf(LatexRenderer, WebRenderer, MarkdownRenderer).forEach { it.render(document(empty), output) }
+            output
+        }
+        for (file in listOf("cv.tex", "sections/experience.tex", "layout.tsv", "index.html", "cv.md")) {
+            assertEquals(filled.resolve(file).readText(), withEmptyParts.resolve(file).readText(), file)
+        }
+        val sections = withEmptyParts.resolve("sections").listDirectoryEntries().map { it.name }
+        assertEquals(listOf("experience.tex"), sections)
+        Lualatex.compile(withEmptyParts, "cv.tex")
     }
 
     private val document: Cv = cv {

@@ -1,12 +1,10 @@
 package cv.render.latex
 
-import cv.contract.toDocument
 import cv.layout.LayoutManifest
 import cv.model.Cv
 import cv.model.RenderTarget
-import cv.model.visibleTo
 import cv.render.CvRenderer
-import cv.render.validateForRendering
+import cv.render.toValidDocument
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.writeText
@@ -26,10 +24,8 @@ object LatexRenderer : CvRenderer {
 
     /** Writes `cv.tex`, all section files, the layout manifest, and the bundled template into [outDir]. */
     override fun render(cv: Cv, outDir: Path) {
-        val visible = cv.visibleTo(RenderTarget.PDF)
-        visible.validateForRendering()
-        val layout = LayoutManifest.of(visible).apply { validate() }
-        val document = cv.toDocument(RenderTarget.PDF)
+        val document = cv.toValidDocument(RenderTarget.PDF)
+        val layout = LayoutManifest.of(document, cv.pdf.maxPages).apply { validate() }
         val sections = Files.createDirectories(outDir.resolve("sections"))
         LatexTemplate.extractTo(outDir)
         outDir.resolve("cv.tex").writeText(document.renderLatexDocument(cv.latexSettings()))
