@@ -1,8 +1,11 @@
 package cv.render.web
 
 import cv.contract.check.ContractSamples
+import cv.dsl.CvBuilder
 import cv.model.Cv
 import cv.model.Organization
+import cv.model.RenderScope
+import cv.model.RenderTarget
 import cv.testing.Browser
 import cv.testing.namedCv
 import org.junit.jupiter.api.io.TempDir
@@ -45,6 +48,133 @@ class WebPageTest {
 
         click("[data-view=pdf]")
         assertEquals(text, printedText())
+    }
+
+    @Test
+    fun `contacts and photo do not depend on a summary`() {
+        val none: CvBuilder.() -> Unit = {}
+        val hidden: CvBuilder.() -> Unit = {
+            summary("About", "faUser", scope = RenderScope.except(RenderTarget.WEB)) { paragraph("Text.") }
+        }
+        val one: CvBuilder.() -> Unit = { summary("About", "faUser") { paragraph("Text.") } }
+        val two: CvBuilder.() -> Unit = {
+            one()
+            summary("Hobbies", "faBook", id = "hobbies") { paragraph("Music.") }
+        }
+        val summaries = mapOf(
+            none to listOf("Contact", "Skills"),
+            hidden to listOf("Contact", "Skills"),
+            one to listOf("About", "Skills"),
+            two to listOf("About", "Hobbies", "Skills"),
+        )
+        for ((summary, pages) in summaries) {
+            val cv = namedCv {
+                photo("photo.png")
+                social { row { email("ada@example.com"); address("London") } }
+                summary()
+                skills("Skills", "faCode") { entry("Technical", listOf("Algorithms")) }
+            }
+            browse(cv) {
+                resize(width = 1000, height = 300)
+                open()
+                assertEquals(pages, visible("nav a").map { it.text })
+                assertProfile(shown = 1)
+                assertEquals(1, Regex("London").findAll(printedText()).count())
+                assertEquals(emptyList(), accessibilityProblems())
+                open("#skills")
+                assertProfile(shown = 0)
+                assertShows("skills")
+
+                openWithoutJavaScript()
+                assertProfile(shown = 1)
+            }
+        }
+    }
+
+    @Test
+    fun `without a summary the contacts have a page of their own`() {
+        val cv = namedCv {
+            social { row { address("London") } }
+            skills("Skills", "faCode") { entry("Technical", listOf("Algorithms")) }
+            summary("About", "faUser") { paragraph("Text.") }
+        }
+        browse(cv) {
+            open()
+            assertEquals(emptyList(), shown())
+            assertEquals(listOf("Contact"), visible("nav a[aria-current=true]").map { it.text })
+
+            press(Keys.ARROW_RIGHT)
+            waitUntilShown("skills")
+            click(".prev-btn")
+            waitUntil("contacts") { visible(".contact-list").size == 1 }
+            assertEquals(emptyList(), shown())
+
+            click("nav a[href='#summary']")
+            waitUntilShown("summary")
+            assertEquals(0, visible(".contact-list").size)
+            click("nav a[href='#']")
+            waitUntil("contacts") { visible(".contact-list").size == 1 }
+            assertEquals(true, script("return document.activeElement.matches('.profile')"))
+        }
+    }
+
+    @Test
+    fun `a CV without contacts and photo starts with its first section`() {
+        browse(namedCv { skills("Skills", "faCode") { entry("Technical", listOf("Algorithms")) } }) {
+            open()
+            assertShows("skills")
+            assertEquals(listOf("Skills"), visible("nav a").map { it.text })
+        }
+    }
+
+    @Test
+    fun `a page opens at the top although the contacts are above the summary`() = browse {
+        resize(width = 1000, height = 300)
+        open("#summary")
+        assertShows("summary")
+        assertEquals(0, scrolled())
+    }
+
+    /** Whether the document has the contacts and the photo once, and how often they are [shown]. */
+    private fun Browser.assertProfile(shown: Int) {
+        assertEquals(1L, script("return document.querySelectorAll('a[href=\"mailto:ada@example.com\"]').length"))
+        assertEquals(1L, script("return document.images.length"))
+        assertEquals(listOf(shown, shown), listOf(".contact-list", ".profile-photo").map { visible(it).size })
+    }
+
+    @Test
+    fun `only a summary at the start has no visible title`() {
+        val cv = namedCv {
+            summary("About", "faUser") { paragraph("Text.") }
+            summary("Hobbies", "faBook", id = "hobbies") { paragraph("Music.") }
+        }
+        browse(cv) {
+            openWithoutJavaScript()
+            val heights = listOf("#summary h2", "#hobbies h2").map { visible(it).single().size.height }
+            assertEquals(1, heights.first())
+            assertTrue(heights.last() > 1)
+        }
+    }
+
+    @Test
+    fun `an e-mail link does not open a new tab`() = browse {
+        openWithoutJavaScript()
+        for (area in listOf(".contact-list", ".ref-card")) {
+            val targets = visible("$area a").associate {
+                it.getDomAttribute("href").orEmpty().substringBefore(":") to it.getDomAttribute("target")
+            }
+            assertEquals(mapOf("mailto" to null, "https" to "_blank"), targets, area)
+        }
+        // The whole line of a contact is the link.
+        assertEquals(
+            true,
+            script(
+                """
+                const box = document.querySelector('.contact-item:has(a)').getBoundingClientRect();
+                return document.elementFromPoint(box.right - 5, box.top + 5).matches('.contact-item a');
+                """.trimIndent(),
+            ),
+        )
     }
 
     @Test

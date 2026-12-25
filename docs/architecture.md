@@ -244,6 +244,10 @@ at a time.
   links to a section need no extra code.
 - Only sections have an HTML `id`, because it comes from the CV and is part of the
   address. Everything else uses classes and cannot clash with it.
+- The name, the contacts and the photo do not belong to a section, because a CV can
+  have no summary. If the first section is a summary, `app.js` shows them together,
+  and `styles.css` puts the text between the contacts and the photo. Otherwise, they
+  have a page of their own.
 - The PDF viewer is separate. If PDF.js cannot be loaded, the rest of the page
   works, and the viewer shows a link to the PDF.
 
