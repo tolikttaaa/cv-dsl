@@ -106,7 +106,8 @@ fun plainText(text: String): RichText = RichText(listOf(Plain(text)))
  */
 @CvDsl
 class BulletsBuilder {
-    internal val items = mutableListOf<RichText>()
+    private val items = mutableListOf<RichText>()
+    private val pageBreaks = mutableSetOf<Int>()
 
     /**
      * Adds a bullet. [text] may be a multiline string — indentation and line
@@ -116,6 +117,16 @@ class BulletsBuilder {
     fun item(text: String, highlights: HighlightsBuilder.() -> Unit = {}) {
         items += highlightedText(text, highlights)
     }
+
+    /**
+     * Lets the PDF continue on the next page between the bullets before and
+     * after this call, see [DescriptionBuilder.allowPageBreak].
+     */
+    fun allowPageBreak() {
+        pageBreaks += items.size
+    }
+
+    internal fun build() = Bullets(items.toList(), pageBreaks.toSet())
 }
 
 /**
@@ -139,6 +150,7 @@ class BulletsBuilder {
 @CvDsl
 class DescriptionBuilder {
     private val blocks = mutableListOf<cv.model.Block>()
+    private val pageBreaks = mutableSetOf<Int>()
 
     /**
      * Adds a paragraph. [text] may be a multiline string — indentation and line
@@ -151,9 +163,29 @@ class DescriptionBuilder {
 
     /** Adds an unordered bullet list. */
     fun bullets(block: BulletsBuilder.() -> Unit) {
-        blocks += Bullets(BulletsBuilder().apply(block).items.toList())
+        blocks += BulletsBuilder().apply(block).build()
+    }
+
+    /**
+     * Lets the PDF continue on the next page between the text before and after
+     * this call. The PDF uses this place only if the entry does not fit on the
+     * page. An entry without such a place always stays together, so it must not be
+     * longer than a page. Other formats ignore the call.
+     *
+     * ```kotlin
+     * paragraph("What the role was about.")
+     * allowPageBreak()
+     * bullets {
+     *     item("First achievement.")
+     *     allowPageBreak()
+     *     item("Second achievement.")
+     * }
+     * ```
+     */
+    fun allowPageBreak() {
+        pageBreaks += blocks.size
     }
 
     /** Finalizes the builder into an immutable [Description]. */
-    fun build() = Description(blocks.toList())
+    fun build() = Description(blocks.toList(), pageBreaks.toSet())
 }

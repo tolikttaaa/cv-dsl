@@ -106,6 +106,7 @@ The generated sources contain objects with named fields and no layout:
 | `cv.tex` | The document class, the settings of the PDF, the document fields, the contacts and the order of the sections |
 | `sections/<id>.tex` | One section with its objects |
 | `cvdsl-base.sty` | The contract in LaTeX: stores the data, runs the layouts, records page marks and reports errors. Its header documents all commands for templates |
+| `cvdsl-base.lua` | A part of `cvdsl-base.sty`: lets a box or a table split at the places that the CV allows |
 | `cvdsl.cls` | The built-in template. It uses only the documented commands |
 
 - A template is a document class. It defines a layout for the document, for the
@@ -117,6 +118,10 @@ The generated sources contain objects with named fields and no layout:
   the template neither shows nor omits with `\cvdslOmitSection`, or a template for
   another version of the contract. Fields that a template does not use are not a
   mistake.
+- `\cvdslKeepTogether{…}` keeps its content on one page, except for the places where
+  the CV calls `allowPageBreak()`. The content can be a box or a table, which TeX
+  itself never splits. The built-in template uses it for entries and for the skills
+  table. `PageBreaksTest` also checks it with another template.
 - The base size, the photo size and the hyphenation are settings and not part of
   the contract, because they matter only for the PDF. A template can ignore them.
 
@@ -265,7 +270,8 @@ up.
 
 ## PDF layout verification
 
-Page rules (`Cv.pdf.maxPages`, `PageFit` on sections and entries) are checked
+The build fails if a page rule (`Cv.pdf.maxPages`, `PageFit` on sections and entries)
+does not hold, or if something is cut off at the end of a page. Both are checked
 against the compiled PDF in three steps:
 
 1. `LatexRenderer` writes `layout.tsv` next to the sources: every tracked
@@ -273,11 +279,18 @@ against the compiled PDF in three steps:
    keys extend them (`experience/2`), so an element's pages include its
    entries' pages. The sources pass the same keys to `\cvdslSection` and
    `\cvdslObject`.
-2. `cvdsl-base.sty` records `mark <key> <page>` lines in `cv.pagemarks` while the
-   PDF is shipped out, followed by the page count. The template puts `\cvdslMark`
-   into its layouts, so the rules work with every template that does.
+2. `cvdsl-base.sty` records a line for every mark in `cv.pagemarks` while the PDF is
+   shipped out, followed by the page count: `mark <key> <page> <text> <paper>`. The
+   last two are the distances from the mark down to the end of the text area and of
+   the paper. The template puts `\cvdslMark` into its layouts, so this works with
+   every template that does.
 3. `CompileCvPdfTask` combines both into a `PdfLayoutReport`, writes
-   `cv-layout.txt` and fails on any violated rule.
+   `cv-layout.txt` and fails on any problem.
+
+An element is cut off if one of its marks is below the paper, or below the text area
+of a page that is too short for its content. TeX reports such a page as an "Overfull
+\vbox" in the log. Without this message, the template put the element there on
+purpose.
 
 Marks sit inside an element's boxes, or right after a section title followed
 by `\nobreak`, so they never add a page breakpoint or move a baseline.

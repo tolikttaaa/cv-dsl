@@ -28,6 +28,9 @@ internal object LayoutKeys {
      */
     fun entry(parent: String, index: Int): String = "$parent/${index + 1}"
 
+    /** Key of the section that [key] identifies or that contains the element of [key]. */
+    fun section(key: String): String = key.substringBefore('/')
+
     /** Whether [key] identifies [ancestor] itself or an element nested in it. */
     fun isWithin(key: String, ancestor: String): Boolean = key == ancestor || key.startsWith("$ancestor/")
 }

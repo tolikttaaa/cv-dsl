@@ -66,12 +66,21 @@
 %%                                      \cvdslField separates texts by commas and the
 %%                                      others not at all.
 %% \cvdslGetField{name}{\macro}         Stores a field in \macro.
-%% \cvdslMark                           Records the page for pageFit and maxPages. Put it
-%%                                      at the start and at the end of an object that can
-%%                                      be split, and once after a section title (followed
-%%                                      by \nobreak). It does not change the spacing. Do
-%%                                      not start a [t] minipage with it: that moves the
+%% \cvdslMark                           Records the page for pageFit and maxPages, and finds
+%%                                      out if the end of an object is cut off. Put it at
+%%                                      the end of an object, also at the start if it can
+%%                                      split, and once after a section title (followed by
+%%                                      \nobreak). It does not change the spacing. Do not
+%%                                      start a [t] minipage with it: that moves the
 %%                                      baseline.
+%%
+%% Page breaks
+%% \cvdslKeepTogether{text}             Keeps the text on one page. It can only split at the
+%%                                      places that the CV allows, also if they are inside
+%%                                      a table or a box that takes the whole line. Use it
+%%                                      between paragraphs. It does not change the spacing.
+%% \cvdslAllowPageBreak                 Such a place, between two paragraphs or table rows.
+%%                                      cv-dsl writes it. A template can do so too.
 %%
 %% Settings of the PDF: fontSize (for example 9.5pt), photoSize, hyphenation
 %% \cvdslSetting{name}
@@ -409,9 +418,59 @@
       }
   }
 
+%% ─── Page breaks ────────────────────────────────────────────────────────────
+
+\box_new:N \l__cvdsl_together_box
+\dim_new:N \l__cvdsl_prevdepth_dim
+\dim_new:N \g__cvdsl_prevdepth_dim
+
+% The text is typeset in a box, so that its parts can be changed before they get
+% to the page. TeX adds \parskip and the space between two lines only to a box
+% that is not empty, so it starts with a penalty, which is removed again.
+\NewDocumentCommand \cvdslKeepTogether { +m }
+  {
+    \par
+    \dim_set:Nn \l__cvdsl_prevdepth_dim { \tex_prevdepth:D }
+    \vbox_set:Nn \l__cvdsl_together_box
+      {
+        \tex_penalty:D 10000 \scan_stop:
+        \tex_prevdepth:D \l__cvdsl_prevdepth_dim
+        #1 \par
+        \dim_gset:Nn \g__cvdsl_prevdepth_dim { \tex_prevdepth:D }
+      }
+    \lua_now:e { cvdsl.keep_together( \int_use:N \l__cvdsl_together_box ) }
+    \vbox_unpack_drop:N \l__cvdsl_together_box
+    \tex_prevdepth:D \g__cvdsl_prevdepth_dim
+  }
+% The badness of a page that shrinks to fit its content is at most 100, so TeX
+% prefers it to a break with this penalty. A page that is too short costs more,
+% unless it is almost full.
+\int_const:Nn \c__cvdsl_allowed_break_int { 101 }
+\newattribute \cvdsl@allowed
+
+% It must expand, because TeX looks for \noalign after a table row. There, the
+% current group is the one of the table. In a paragraph, it does nothing.
+\int_const:Nn \c__cvdsl_table_group_int { 6 }
+\NewExpandableDocumentCommand \cvdslAllowPageBreak { }
+  {
+    \mode_if_vertical:T
+      {
+        \int_compare:nNnTF \tex_currentgrouptype:D = \c__cvdsl_table_group_int
+          { \tex_noalign:D { \__cvdsl_allow_break: } }
+          { \__cvdsl_allow_break: }
+      }
+  }
+\cs_new_protected:Npn \__cvdsl_allow_break:
+  {
+    \__cvdsl_before_skip:n
+      { \group_begin: \cvdsl@allowed = 1 \tex_penalty:D \c__cvdsl_allowed_break_int \group_end: }
+  }
+
 %% ─── Page marks ─────────────────────────────────────────────────────────────
-%% \cvdslMark writes "mark <key> <page>" to <jobname>.pagemarks when the page is
-%% shipped out, so the page number is final. The file ends with "pages <total>".
+%% \cvdslMark writes "mark <key> <page> <text> <paper>" to <jobname>.pagemarks when
+%% the page is shipped out, so the page number is final. <text> and <paper> are the
+%% distances down to the end of the text area and of the paper. They are negative
+%% if the page is too short for its content. The file ends with "pages <total>".
 %% Pages are counted physically, whatever numbers the template prints.
 
 \newwrite \cvdsl@pagemarks
@@ -432,12 +491,20 @@
           {
             \__cvdsl_before_skip:n
               {
-                \exp_not:n { \write \cvdsl@pagemarks }
-                  { mark~\g__cvdsl_key_tl \c_space_tl \exp_not:n { \the \ReadonlyShipoutCounter } }
+                \exp_not:n { \tex_savepos:D \write \cvdsl@pagemarks }
+                  { mark~\g__cvdsl_key_tl \c_space_tl \exp_not:N \__cvdsl_position: }
               }
           }
       }
   }
+
+\cs_new:Npn \__cvdsl_position:
+  {
+    \the \ReadonlyShipoutCounter \c_space_tl
+    \dim_eval:n { \__cvdsl_height: - \pageheight + 1in + \voffset + \topmargin + \headheight + \headsep + \textheight }
+    \c_space_tl \dim_eval:n { \__cvdsl_height: }
+  }
+\cs_new:Npn \__cvdsl_height: { \tex_the:D \tex_lastypos:D sp }
 
 % Puts #1 before the space at the end of the current list instead of behind it.
 % Otherwise TeX would not remove this space at the end of a line or a box. The
@@ -468,6 +535,8 @@
 \NewDocumentCommand \cvdslSetIcon { m m } { \cs_gset_protected:cpn { __cvdsl_icon_ #1 : } {#2} }
 
 \ExplSyntaxOff
+
+\directlua{require("cvdsl-base")}
 
 % A detail needs no layout in the template.
 \cvdslObjectLayout{detail}{\cvdslField{label}: \cvdslField{value}}

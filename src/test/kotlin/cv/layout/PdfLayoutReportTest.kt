@@ -11,14 +11,14 @@ import kotlin.test.assertTrue
 class PdfLayoutReportTest {
     private val marks = PageMarks.parse(
         """
-        mark summary 1
-        mark experience 1
-        mark experience/1 1
-        mark experience/1 1
-        mark experience/2 1
-        mark experience/2 2
-        mark experience/10 3
-        mark skills 2
+        mark summary 1 100.0pt 142.5pt
+        mark experience 1 100.0pt 142.5pt
+        mark experience/1 1 100.0pt 142.5pt
+        mark experience/1 1 100.0pt 142.5pt
+        mark experience/2 1 100.0pt 142.5pt
+        mark experience/2 2 100.0pt 142.5pt
+        mark experience/10 3 100.0pt 142.5pt
+        mark skills 2 100.0pt 142.5pt
         pages 3
         """.trimIndent(),
     )
@@ -32,12 +32,16 @@ class PdfLayoutReportTest {
         assertEquals(1..3, marks.span("experience"))
         assertNull(marks.span("experience/3"))
         assertNull(marks.span("exp"))
-        assertNull(PageMarks.parse("mark a 1").pageCount)
+        assertNull(PageMarks.parse("mark a 1 9pt 9pt").pageCount)
     }
 
     @Test
     fun `rejects malformed page marks`() {
-        listOf("mark a", "mark a one", "pages", "pages x", "note a 1").forEach { line ->
+        val malformed = listOf(
+            "mark a", "mark a 1", "mark a one 9pt 9pt", "mark a 1 low 9pt", "mark a 1 9pt low",
+            "pages", "pages x", "note a 1",
+        )
+        for (line in malformed) {
             val error = assertFailsWith<IllegalArgumentException> { PageMarks.parse(line) }
             assertTrue(error.message.orEmpty().contains(line))
         }
@@ -78,6 +82,41 @@ class PdfLayoutReportTest {
         assertReportRow(rendered, "pages 1–2", "single page", "Experience › Yandex", violated = true)
         assertReportRow(rendered, "page 2", "-", "Skills")
         assertReportRow(rendered, "missing", "on page 2", "Missing", violated = true)
+    }
+
+    @Test
+    fun `names what is cut off at the end of a page`() {
+        val manifest = LayoutManifest(
+            maxPages = null,
+            elements = listOf("summary", "jobs", "jobs/1", "jobs/2", "skills", "skills/1", "skills/2", "skills/3")
+                .map { LayoutElement(it, "<$it>", PageFit.Anywhere) },
+        )
+        val marks = PageMarks.parse(
+            """
+            mark summary/1 1 -50pt -8pt
+            mark jobs/1 2 -4.9pt 37pt
+            mark jobs/2 2 300pt 342pt
+            mark jobs/2 2 -20pt 22pt
+            mark skills/1 3 10pt 52pt
+            mark skills/2 3 -10pt 32pt
+            mark skills/3 3 -20pt 22pt
+            """.trimIndent(),
+        )
+        val overfull = "Overfull \\vbox (20.0pt too high) has occurred while \\output is active []"
+
+        val report = PdfLayoutReport.of(manifest, marks, sequenceOf("text", overfull))
+        assertEquals(
+            listOf("<summary>" to 1, "<jobs/2>" to 2, "<skills>" to 3).map { (label, page) ->
+                "$label does not fit on page $page, so its end is cut off"
+            },
+            report.problems,
+        )
+        assertEquals("PDF layout: unknown page count, content cut off, no page rules declared", report.summary)
+        assertReportRow(report.render(), "page 2", "-", "<jobs/2>", violated = true)
+
+        // Without a page that is too short, a template puts something below the text on purpose. Paper has an end.
+        val intended = PdfLayoutReport.of(manifest, marks, sequenceOf("Overfull \\hbox (20.0pt too wide)"))
+        assertEquals(listOf("<summary> does not fit on page 1, so its end is cut off"), intended.problems)
     }
 
     @Test

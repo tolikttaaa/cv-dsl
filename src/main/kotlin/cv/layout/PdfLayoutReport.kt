@@ -22,15 +22,25 @@ internal data class LayoutPlacement(val element: LayoutElement, val pages: IntRa
         }
 }
 
+/** An [element] that is cut off at the end of [page], because the page cannot break inside it. */
+internal data class CutOffElement(val element: LayoutElement, val page: Int) {
+    val message: String get() = "${element.label} does not fit on page $page, so its end is cut off"
+}
+
 /**
  * The compiled PDF checked against its [LayoutManifest]: the page count, where
- * every tracked element landed, and the rules that do not hold.
+ * every tracked element landed, what is cut off, and the rules that do not hold.
  */
 internal class PdfLayoutReport(
     val pageCount: Int?,
     val maxPages: Int?,
     val placements: List<LayoutPlacement>,
+    val cutOff: List<CutOffElement> = emptyList(),
 ) {
+    /** Everything that is wrong with the PDF: missing content first, then the [violations]. */
+    val problems: List<String>
+        get() = cutOff.map { it.message } + violations
+
     /** Every violated rule, page limit first. */
     val violations: List<String>
         get() = listOfNotNull(pageLimitViolation) + placements.mapNotNull { it.violation }
@@ -51,17 +61,19 @@ internal class PdfLayoutReport(
         get() {
             val length = pageCount?.let(::pages) ?: "unknown page count"
             val failed = violations.size
-            return when {
-                ruleCount == 0 -> "PDF layout: $length, no page rules declared"
-                failed == 0 -> "PDF layout: $length, all $ruleCount page rules hold"
-                else -> "PDF layout: $length, $failed of $ruleCount page rules violated"
+            val rules = when {
+                ruleCount == 0 -> "no page rules declared"
+                failed == 0 -> "all $ruleCount page rules hold"
+                else -> "$failed of $ruleCount page rules violated"
             }
+            return listOfNotNull("PDF layout: $length", "content cut off".takeIf { cutOff.isNotEmpty() }, rules)
+                .joinToString()
         }
 
     /** Human-readable report: the summary, then one line per tracked element. */
     fun render(): String = buildString {
         appendLine(summary)
-        violations.forEach { appendLine("  ✗ $it") }
+        problems.forEach { appendLine("  ✗ $it") }
         appendLine()
         val rows = placements.map { placement ->
             Triple(placement.pages?.describe() ?: "missing", placement.element.pageFit.describe(), placement)
@@ -69,18 +81,36 @@ internal class PdfLayoutReport(
         val pagesWidth = rows.maxOfOrNull { it.first.length } ?: 0
         val ruleWidth = rows.maxOfOrNull { it.second.length } ?: 0
         for ((pages, rule, placement) in rows) {
-            val status = if (placement.violation == null) " " else "✗"
+            val isFine = placement.violation == null && cutOff.none { it.element == placement.element }
+            val status = if (isFine) " " else "✗"
             appendLine("$status ${pages.padEnd(pagesWidth)}  ${rule.padEnd(ruleWidth)}  ${placement.element.label}")
         }
     }
 
     companion object {
-        /** Locates every element of [manifest] in [marks]. */
-        fun of(manifest: LayoutManifest, marks: PageMarks) = PdfLayoutReport(
+        private val overfullPage = Regex("""Overfull \\vbox .* while \\output is active""")
+
+        /**
+         * Locates every element of [manifest] in [marks].
+         *
+         * @param log Output of LuaLaTeX, which says whether a page is too short for its content.
+         */
+        fun of(manifest: LayoutManifest, marks: PageMarks, log: Sequence<String> = emptySequence()) = PdfLayoutReport(
             pageCount = marks.pageCount,
             maxPages = manifest.maxPages,
             placements = manifest.elements.map { LayoutPlacement(it, marks.span(it.key)) },
+            cutOff = cutOff(manifest, marks.cutOff(hasOverfullPage = log.any(overfullPage::containsMatchIn))),
         )
+
+        /** If several entries of a section are cut off, then the section stays together, so it is named instead. */
+        private fun cutOff(manifest: LayoutManifest, marks: List<PageMark>): List<CutOffElement> {
+            val elements = manifest.elements.associateBy { it.key }
+            return marks.groupBy { it.page to LayoutKeys.section(it.key) }.mapNotNull { (place, sectionMarks) ->
+                val (page, section) = place
+                val entry = sectionMarks.map { it.key }.distinct().singleOrNull()
+                (elements[entry] ?: elements[section])?.let { CutOffElement(it, page) }
+            }
+        }
     }
 }
 

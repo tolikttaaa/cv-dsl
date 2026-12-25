@@ -53,6 +53,7 @@ internal object ContractSamples {
                 fields = fieldsOf("teamSize" to "2", "budget" to "100% {private}"),
             ) {
                 paragraph("Translated an article.")
+                allowPageBreak()
                 bullets { item("Added notes to it.") }
             }
         }

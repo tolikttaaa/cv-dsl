@@ -40,6 +40,23 @@ class CvdslClassTest {
         assertEquals(sizes.getValue("column"), sizes.getValue("column_with_mark"))
     }
 
+    @Test
+    fun `text that is kept together does not change the spacing`() {
+        val table = """\begin{tabular}{ll}a&b\\\cvdslAllowPageBreak c&d\end{tabular}"""
+        val box = """\begin{minipage}{3cm}Many words in a box\par\cvdslAllowPageBreak g\end{minipage}"""
+        val list = """\begin{itemize}\item a\par\cvdslAllowPageBreak\item b\end{itemize}"""
+        val texts = mapOf("text" to "A\\par\\cvdslAllowPageBreak B", "table" to table, "box" to box, "list" to list)
+        fun column(text: String) = """\vbox{\hsize4cm\parskip3pt x\par $text\par x}"""
+
+        val sizes = measure(
+            *texts.flatMap { (name, text) ->
+                listOf(name to column(text), "${name}_together" to column("\\cvdslKeepTogether{$text}"))
+            }.toTypedArray(),
+        )
+
+        for (name in texts.keys) assertEquals(sizes.getValue(name), sizes.getValue("${name}_together"), name)
+    }
+
     /**
      * Width and height of each fragment typeset in an `\hbox`, as printed by TeX.
      * The fragments stand in a section, because page marks need one.

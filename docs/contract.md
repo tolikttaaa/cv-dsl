@@ -38,6 +38,16 @@ lists the commands.
 | rich text | One run of text with links and styles such as bold. |
 | contacts | Several `contact` objects, in order. |
 
+## Page breaks
+
+A CV can choose places where the PDF can continue on the next page: between the
+parts of a value of the kind `blocks`, between the items of a bullet list, and
+between the objects of a `skills` section. A LaTeX template gets them as
+`\cvdslAllowPageBreak` inside the value or between the objects. It puts everything
+that should not split anywhere else into `\cvdslKeepTogether{…}`. The build fails if
+the end of an object is cut off, so a layout needs a `\cvdslMark` there. HTML
+templates get nothing, because a web page has no pages.
+
 ## Document, contacts and sections
 
 ### `document`
